@@ -1,0 +1,45 @@
+name: Frontend CI
+description: Run the frontend tests, verify the generated API client, and check the build.
+
+inputs:
+  project-directory:
+    description: Frontend directory relative to the checkout.
+    default: '.'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: ${{ inputs.project-directory }}/package-lock.json
+    - name: Install dependencies
+      id: install
+      shell: bash
+      working-directory: ${{ inputs.project-directory }}
+      run: npm ci
+    - name: Run Jest
+      shell: bash
+      working-directory: ${{ inputs.project-directory }}
+      run: npm test -- --ci --runInBand --coverage
+    - name: Verify generated API client
+      if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      shell: bash
+      working-directory: ${{ inputs.project-directory }}
+      run: |
+        npm run api:generate
+        changes=$(git status --porcelain --untracked-files=all -- src/data/generated)
+        if [ -n "$changes" ]; then
+          printf '%s\n' "$changes"
+          echo 'Run npm run api:generate and commit the updated generated files.'
+          exit 1
+        fi
+    - name: Run frontend checks
+      if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      shell: bash
+      working-directory: ${{ inputs.project-directory }}
+      run: |
+        npm run lint
+        npm run format:check
+        npm run build

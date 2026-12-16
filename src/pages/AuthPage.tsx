@@ -1,0 +1,117 @@
+import {useState, type FormEvent} from 'react';
+import {Button} from '../components/Button';
+import {Card} from '../components/Card';
+import {ErrorNotice} from '../components/Feedback';
+import {Field} from '../components/Field';
+import {Wordmark} from '../components/Header';
+import {Icon} from '../components/Icon';
+import {Link} from '../components/Link';
+import type {Credentials, User} from '../data/client';
+import {useAction} from '../hooks/useAction';
+import {messages} from '../i18n';
+import {routes} from '../routes';
+
+interface AuthPageProps {
+  mode: 'login' | 'register';
+  demoUsername?: string;
+  submit: (credentials: Credentials) => Promise<User>;
+  onAuthenticated: (user: User) => void;
+}
+
+export function AuthPage({mode, demoUsername, submit, onAuthenticated}: AuthPageProps) {
+  const registering = mode === 'register';
+  const submitLabel = registering ? messages.auth.register : messages.auth.login;
+  const pendingLabel = registering ? messages.auth.registering : messages.auth.loggingIn;
+  const action = useAction();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    action.clearError();
+    if (username.trim() && password) {
+      void action.run(() => submit({username: username.trim(), password}), onAuthenticated);
+    }
+  }
+
+  return (
+    <div className="auth">
+      {demoUsername && (
+        <p className="demo-notice">
+          {registering
+            ? messages.demo.register
+            : messages.demo.login(<strong>{demoUsername}</strong>)}
+        </p>
+      )}
+      <div className="auth__logo">
+        <Wordmark />
+      </div>
+      <Card>
+        <h1>{registering ? messages.auth.registerTitle : messages.auth.loginTitle}</h1>
+        <p className="auth__intro">
+          {registering ? messages.auth.registerIntro : messages.auth.loginIntro}
+        </p>
+        <ErrorNotice error={action.error} />
+        <form onSubmit={handleSubmit} noValidate aria-busy={action.pending}>
+          <Field
+            label={messages.auth.username}
+            required
+            error={submitted && !username.trim() ? messages.common.required : undefined}
+          >
+            {(control) => (
+              <input
+                {...control}
+                autoComplete="username"
+                value={username}
+                disabled={action.pending}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            label={messages.auth.password}
+            required
+            error={submitted && !password ? messages.common.required : undefined}
+          >
+            {(control) => (
+              <>
+                <input
+                  {...control}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={registering ? 'new-password' : 'current-password'}
+                  value={password}
+                  disabled={action.pending}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                <button
+                  className="icon-button password-toggle"
+                  type="button"
+                  aria-label={
+                    showPassword ? messages.auth.hidePassword : messages.auth.showPassword
+                  }
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  <Icon name={showPassword ? 'hide' : 'show'} />
+                </button>
+              </>
+            )}
+          </Field>
+          <Button type="submit" fullWidth disabled={action.pending}>
+            {action.pending ? pendingLabel : submitLabel}
+            <Icon name="forward" />
+          </Button>
+        </form>
+        <p className="auth__switch">
+          {registering
+            ? messages.auth.switchToLogin(<Link href={routes.login}>{messages.auth.login}</Link>)
+            : messages.auth.switchToRegister(
+                <Link href={routes.register}>{messages.auth.register}</Link>
+              )}
+        </p>
+      </Card>
+    </div>
+  );
+}
