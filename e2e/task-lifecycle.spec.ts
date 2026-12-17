@@ -155,10 +155,23 @@ test('asks for confirmation before deleting a task from the board', async ({page
   await expect(task).toBeVisible();
   expect(deleteRequests).toEqual([]);
 
+  await page.route(
+    `**${taskUrl}`,
+    (route) => route.fulfill({status: 429, headers: {'Retry-After': '20'}}),
+    {times: 1}
+  );
   await actions.click();
   await deleteTask.click();
-  await dialog.getByRole('button', {name: 'Yes, delete'}).click();
-  await expect(task).toHaveCount(0);
+  const confirm = dialog.getByRole('button', {name: 'Yes, delete'});
+  await confirm.click();
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 20 seconds.');
+  await expect(task).toBeVisible();
   expect(deleteRequests).toEqual([taskUrl]);
+
+  await actions.click();
+  await deleteTask.click();
+  await confirm.click();
+  await expect(task).toHaveCount(0);
+  expect(deleteRequests).toEqual([taskUrl, taskUrl]);
   expect((await page.request.get(taskUrl)).status()).toBe(404);
 });
