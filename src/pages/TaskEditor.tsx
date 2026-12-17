@@ -9,7 +9,7 @@ import type {Task, TaskFields, TaskSeries, WorkspaceClient} from '../data/client
 import {useAction} from '../hooks/useAction';
 import {useRequest} from '../hooks/useRequest';
 import {messages} from '../i18n';
-import {goToTasks, routes} from '../routes';
+import {navigate, routes, warnBeforeLeaving} from '../routes';
 import {saveTaskEdits} from '../tasks/saveTaskEdits';
 import {
   emptyTask,
@@ -69,14 +69,14 @@ export function TaskEditor({
   const saved = savedTask ?? emptyTask;
   const [draft, setDraft] = useState<TaskFields>(saved);
   const [titleTouched, setTitleTouched] = useState(false);
-  const [seriesUuid, setSeriesUuid] = useState(
-    () =>
-      series.find((item) => item.uuid === returnSeriesUuid)?.uuid ??
-      series.find((item) => item.isDefault)?.uuid
-  );
+  const initialSeriesUuid =
+    series.find((item) => item.uuid === returnSeriesUuid)?.uuid ??
+    series.find((item) => item.isDefault)?.uuid;
+  const [seriesUuid, setSeriesUuid] = useState(initialSeriesUuid);
   const action = useAction();
   const {changes, titleTooLong, descriptionTooLong} = getTaskFormState(draft, saved);
   const hasEdits = draft.title !== saved.title || draft.description !== saved.description;
+  const hasDraft = hasEdits || seriesUuid !== initialSeriesUuid;
   const titleLengthError = titleTooLong
     ? messages.common.maxLength(TASK_TITLE_MAX_LENGTH)
     : undefined;
@@ -87,6 +87,14 @@ export function TaskEditor({
     if (conflict) conflictNotice.current?.focus();
   }, [conflict]);
 
+  useEffect(() => {
+    if (hasDraft) return warnBeforeLeaving(messages.draft.confirmLeave);
+  }, [hasDraft]);
+
+  function finishSave(destinationSeriesUuid?: string) {
+    navigate(routes.workspace(workspaceUuid, destinationSeriesUuid), {confirmed: true});
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!changes || conflict) return;
@@ -96,13 +104,13 @@ export function TaskEditor({
         () => saveTaskEdits(client, savedTask, changes),
         (latest) => {
           if (latest) setConflict(latest);
-          else goToTasks(workspaceUuid, returnSeriesUuid);
+          else finishSave(returnSeriesUuid);
         }
       );
     } else {
       void action.run(
         () => client.createTask(normalizeTaskFields(draft), seriesUuid),
-        () => goToTasks(workspaceUuid, returnSeriesUuid ? seriesUuid : undefined)
+        () => finishSave(returnSeriesUuid ? seriesUuid : undefined)
       );
     }
   }

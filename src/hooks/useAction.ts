@@ -1,6 +1,8 @@
-import {useEffect, useRef, useState} from 'react';
+import {useContext, useEffect, useRef, useState} from 'react';
+import {SessionRecoveryContext} from './sessionRecovery';
 
 export function useAction() {
+  const captureSession = useContext(SessionRecoveryContext)?.capture;
   const mounted = useRef(false);
   const running = useRef(false);
   const [pending, setPending] = useState(false);
@@ -15,6 +17,7 @@ export function useAction() {
 
   async function run<T>(action: () => Promise<T>, onSuccess: (value: T) => void) {
     if (running.current) return;
+    const waitForSignIn = captureSession?.();
     running.current = true;
     setPending(true);
     setError(null);
@@ -22,7 +25,7 @@ export function useAction() {
       const value = await action();
       if (mounted.current) onSuccess(value);
     } catch (failure) {
-      if (mounted.current) setError(failure);
+      if (mounted.current && !waitForSignIn?.(failure)) setError(failure);
     } finally {
       running.current = false;
       if (mounted.current) setPending(false);

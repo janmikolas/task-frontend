@@ -23,6 +23,49 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/current');
 });
 
+afterEach(() => jest.restoreAllMocks());
+
+test('keeps unsaved edits when the user declines to go back to tasks', () => {
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  render(<TaskEditor task={openTask} client={mockWorkspace()} workspaceUuid={workspaceUuid} />);
+
+  fireEvent.change(taskName(), {target: {value: 'Keep my draft'}});
+  fireEvent.click(screen.getByRole('link', {name: 'Back to tasks'}));
+
+  expect(confirm).toHaveBeenCalledWith('You have unsaved changes. Leave without saving?');
+  expect(window.location.pathname).toBe('/current');
+  expect(taskName()).toHaveValue('Keep my draft');
+  expect(fireEvent(window, new Event('beforeunload', {cancelable: true}))).toBe(false);
+
+  fireEvent.click(screen.getByRole('button', {name: 'Discard changes'}));
+  expect(fireEvent(window, new Event('beforeunload', {cancelable: true}))).toBe(true);
+  fireEvent.click(screen.getByRole('link', {name: 'Back to tasks'}));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(window.location.pathname).toBe('/workspaces/workspace');
+});
+
+test('asks before leaving a new task after only the series selection changed', () => {
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  render(
+    <TaskEditor
+      client={mockWorkspace()}
+      workspaceUuid={workspaceUuid}
+      series={[defaultSeries, operationsSeries]}
+    />
+  );
+
+  const picker = screen.getByRole('combobox', {name: 'Task series'});
+  fireEvent.change(picker, {target: {value: operationsSeries.uuid}});
+  const cancel = screen.getByRole('link', {name: 'Cancel'});
+  fireEvent.click(cancel);
+  expect(window.location.pathname).toBe('/current');
+  expect(picker).toHaveValue(operationsSeries.uuid);
+
+  fireEvent.click(cancel);
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(window.location.pathname).toBe('/workspaces/workspace');
+});
+
 test('shows loading and retries a failed task series request', async () => {
   const listTaskSeries = jest
     .fn()

@@ -29,8 +29,30 @@ test('creates, edits, completes and deletes a task', async ({page}) => {
   await expect(page.getByRole('heading', {name: originalTitle})).toBeVisible();
   await expect(page.getByText(originalDescription, {exact: true})).toBeVisible();
   await page.getByRole('link', {name: 'Edit', exact: true}).click();
-  await page.getByRole('textbox', {name: 'Task name'}).fill(editedTitle);
-  await page.getByRole('textbox', {name: 'Description (Optional)'}).fill(editedDescription);
+  const taskName = page.getByRole('textbox', {name: 'Task name'});
+  const description = page.getByRole('textbox', {name: 'Description (Optional)'});
+  await taskName.fill(editedTitle);
+  await description.fill(editedDescription);
+
+  const editUrl = page.url();
+  const leaveDialog = page.waitForEvent('dialog');
+  const leaveEditor = page.getByRole('link', {name: 'Back to tasks'}).click();
+  const prompt = await leaveDialog;
+  await prompt.dismiss();
+  await leaveEditor;
+  expect(prompt.type()).toBe('confirm');
+  expect(prompt.message()).toContain('You have unsaved changes.');
+  await expect(page).toHaveURL(editUrl);
+
+  const historyDialog = page.waitForEvent('dialog');
+  const goBack = page.evaluate(() => window.history.back());
+  const backPrompt = await historyDialog;
+  await backPrompt.dismiss();
+  await goBack;
+  expect(backPrompt.type()).toBe('confirm');
+  await expect(page).toHaveURL(editUrl);
+  await expect(taskName).toHaveValue(editedTitle);
+  await expect(description).toHaveValue(editedDescription);
   await page.getByRole('button', {name: 'Save changes'}).click();
 
   await todo.getByRole('link', {name: new RegExp(editedTitle)}).click();
@@ -57,7 +79,19 @@ test('creates, edits, completes and deletes a task', async ({page}) => {
   await expect(history.getByText(editedDescription, {exact: true})).toBeVisible();
 
   const taskUrl = page.url();
-  await page.getByRole('button', {name: 'Delete', exact: true}).click();
+  const deleteTask = page.getByRole('button', {name: 'Delete', exact: true});
+  const confirmDelete = page.getByRole('dialog', {name: 'Delete this task?'});
+  await deleteTask.click();
+  await expect(confirmDelete).toBeVisible();
+  const cancel = confirmDelete.getByRole('button', {name: 'Cancel'});
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(confirmDelete).toBeHidden();
+  await expect(page).toHaveURL(taskUrl);
+  await expect(deleteTask).toBeFocused();
+
+  await deleteTask.click();
+  await confirmDelete.getByRole('button', {name: 'Yes, delete'}).click();
   await expect(greeting).toBeVisible();
   await expect(page.getByText('There is no more task to do.')).toBeVisible();
   await expect(page.getByRole('link', {name: new RegExp(editedTitle)})).toHaveCount(0);

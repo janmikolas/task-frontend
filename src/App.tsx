@@ -2,18 +2,18 @@ import {useEffect} from 'react';
 import {Card} from './components/Card';
 import {ErrorNotice, Loading} from './components/Feedback';
 import {Header} from './components/Header';
-import type {TaskClient} from './data/client';
+import type {TaskClient, User} from './data/client';
+import {SessionRecoveryContext, useSessionRecovery} from './hooks/sessionRecovery';
 import {useAction} from './hooks/useAction';
 import {useRequest} from './hooks/useRequest';
 import {messages} from './i18n';
 import {AuthPage} from './pages/AuthPage';
 import {WorkspacePage} from './pages/WorkspacePage';
-import {navigate, routes, useRoute} from './routes';
+import {confirmNavigation, navigate, routes, useRoute, type Route} from './routes';
 
 export default function App({client, demoUsername}: {client: TaskClient; demoUsername?: string}) {
   const route = useRoute();
   const session = useRequest(client.getSession);
-  const logout = useAction();
   const user = session.state.status === 'success' ? session.state.data : null;
   const authPage = route.page === 'login' || route.page === 'register';
   useEffect(() => {
@@ -50,35 +50,75 @@ export default function App({client, demoUsername}: {client: TaskClient; demoUse
         onAuthenticated={session.setData}
       />
     );
-  } else {
-    content = (
-      <WorkspacePage
-        key={`${user.username}:${route.workspaceUuid ?? ''}`}
-        user={user}
-        client={client}
-        route={route}
-      />
-    );
   }
 
   return (
     <div className="layout">
-      {user && (
+      {user ? (
+        <SignedInWorkspace
+          key={user.username}
+          user={user}
+          client={client}
+          onLogout={() => {
+            session.setData(null);
+            navigate(routes.login, {replace: true, confirmed: true});
+          }}
+          route={route}
+        />
+      ) : (
+        <main>{content}</main>
+      )}
+    </div>
+  );
+}
+
+function SignedInWorkspace({
+  user,
+  client,
+  onLogout,
+  route,
+}: {
+  user: User;
+  client: TaskClient;
+  onLogout: () => void;
+  route: Route;
+}) {
+  const logout = useAction();
+  const recovery = useSessionRecovery();
+
+  return (
+    <>
+      {!recovery.expired && (
         <Header
           user={user}
           pending={logout.pending}
-          onLogout={() =>
-            void logout.run(client.logout, () => {
-              session.setData(null);
-              navigate(routes.login, {replace: true});
-            })
-          }
+          onLogout={() => {
+            if (confirmNavigation()) void logout.run(client.logout, onLogout);
+          }}
         />
       )}
       <main>
-        {user && <ErrorNotice error={logout.error} />}
-        {content}
+        <div hidden={recovery.expired}>
+          <ErrorNotice error={logout.error} />
+          <SessionRecoveryContext value={recovery}>
+            <WorkspacePage key={route.workspaceUuid} user={user} client={client} route={route} />
+          </SessionRecoveryContext>
+        </div>
+        {recovery.expired && (
+          <AuthPage
+            mode="reauthenticate"
+            username={user.username}
+            submit={async (credentials) => {
+              const authenticated = await client.login(credentials);
+              if (authenticated.username !== user.username) {
+                throw new Error(messages.auth.resumeAccount);
+              }
+              return authenticated;
+            }}
+            onAuthenticated={recovery.resume}
+          />
+        )}
       </main>
-    </div>
+    </>
   );
 }

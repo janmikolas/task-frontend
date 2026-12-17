@@ -1,4 +1,4 @@
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {deferred, mockWorkspace} from '../fixtures';
 import {completedTask, openTask} from '../taskRecords';
 import type {Task} from '../../src/data/client';
@@ -82,7 +82,10 @@ test('updates task completion, reloads its history and navigates to the series a
     .fn()
     .mockReturnValueOnce(completion.promise)
     .mockRejectedValueOnce(new Error('Could not update task'));
-  const deleteTask = jest.fn().mockResolvedValue(undefined);
+  const deleteTask = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('Could not delete task'))
+    .mockResolvedValueOnce(undefined);
   const listTaskHistory = jest.fn().mockResolvedValue([]);
   const client = mockWorkspace({
     getTask: jest.fn().mockResolvedValue(openTask),
@@ -124,11 +127,50 @@ test('updates task completion, reloads its history and navigates to the series a
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not update task');
   expect(setTaskCompleted).toHaveBeenLastCalledWith(openTask.uuid, false);
   expect(markIncomplete).toBeChecked();
+
   fireEvent.click(remove);
+  const dialog = screen.getByRole('dialog', {name: 'Delete this task?'});
+  expect(dialog).toHaveAccessibleDescription(`“${openTask.title}” will be permanently deleted.`);
+  expect(deleteTask).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button', {name: 'Yes, delete'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete task');
+  expect(dialog).not.toBeInTheDocument();
+  expect(window.location.pathname).toBe('/current');
+
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole('button', {name: 'Yes, delete'}));
   await waitFor(() =>
     expect(window.location.pathname + window.location.search).toBe(
       '/workspaces/workspace?series=operations'
     )
   );
-  expect(deleteTask).toHaveBeenCalledWith(taskUuid);
+  expect(deleteTask.mock.calls).toEqual([[taskUuid], [taskUuid]]);
+});
+
+test('cancels task deletion using the Cancel button or Escape', async () => {
+  const client = mockWorkspace({getTask: jest.fn().mockResolvedValue(openTask)});
+  render(
+    <TaskPage
+      canManage
+      editing={false}
+      client={client}
+      taskUuid={taskUuid}
+      workspaceUuid={workspaceUuid}
+    />
+  );
+
+  const remove = await screen.findByRole('button', {name: 'Delete'});
+  fireEvent.click(remove);
+  const dialog = screen.getByRole('dialog', {name: 'Delete this task?'});
+  fireEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}));
+  expect(dialog).not.toBeInTheDocument();
+  expect(client.deleteTask).not.toHaveBeenCalled();
+
+  fireEvent.click(remove);
+  const reopened = screen.getByRole('dialog', {name: 'Delete this task?'});
+  const cancel = new Event('cancel', {cancelable: true});
+  expect(fireEvent(reopened, cancel)).toBe(false);
+  expect(reopened).not.toBeInTheDocument();
+  expect(window.location.pathname).toBe('/current');
+  expect(client.deleteTask).not.toHaveBeenCalled();
 });

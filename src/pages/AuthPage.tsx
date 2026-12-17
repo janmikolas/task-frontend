@@ -11,22 +11,31 @@ import {useAction} from '../hooks/useAction';
 import {messages} from '../i18n';
 import {routes} from '../routes';
 
-interface AuthPageProps {
-  mode: 'login' | 'register';
-  demoUsername?: string;
+type AuthPageProps = {
   submit: (credentials: Credentials) => Promise<User>;
   onAuthenticated: (user: User) => void;
-}
+} & (
+  | {mode: 'login' | 'register'; demoUsername?: string}
+  | {mode: 'reauthenticate'; username: string; demoUsername?: never}
+);
 
-export function AuthPage({mode, demoUsername, submit, onAuthenticated}: AuthPageProps) {
+export function AuthPage(props: AuthPageProps) {
+  const {mode, demoUsername, submit, onAuthenticated} = props;
   const registering = mode === 'register';
+  const reauthenticating = props.mode === 'reauthenticate';
+  const initialUsername = reauthenticating ? props.username : '';
   const submitLabel = registering ? messages.auth.register : messages.auth.login;
   const pendingLabel = registering ? messages.auth.registering : messages.auth.loggingIn;
   const action = useAction();
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(initialUsername);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [title, intro] = reauthenticating
+    ? [messages.auth.expiredTitle, messages.auth.expiredIntro]
+    : registering
+      ? [messages.auth.registerTitle, messages.auth.registerIntro]
+      : [messages.auth.loginTitle, messages.auth.loginIntro];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,10 +59,8 @@ export function AuthPage({mode, demoUsername, submit, onAuthenticated}: AuthPage
         <Wordmark />
       </div>
       <Card>
-        <h1>{registering ? messages.auth.registerTitle : messages.auth.loginTitle}</h1>
-        <p className="auth__intro">
-          {registering ? messages.auth.registerIntro : messages.auth.loginIntro}
-        </p>
+        <h1>{title}</h1>
+        <p className="auth__intro">{intro}</p>
         <ErrorNotice error={action.error} />
         <form onSubmit={handleSubmit} noValidate aria-busy={action.pending}>
           <Field
@@ -67,6 +74,7 @@ export function AuthPage({mode, demoUsername, submit, onAuthenticated}: AuthPage
                 autoComplete="username"
                 value={username}
                 disabled={action.pending}
+                readOnly={reauthenticating}
                 onChange={(event) => setUsername(event.target.value)}
               />
             )}
@@ -82,6 +90,7 @@ export function AuthPage({mode, demoUsername, submit, onAuthenticated}: AuthPage
                   {...control}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={registering ? 'new-password' : 'current-password'}
+                  autoFocus={reauthenticating}
                   value={password}
                   disabled={action.pending}
                   onChange={(event) => setPassword(event.target.value)}
@@ -104,13 +113,15 @@ export function AuthPage({mode, demoUsername, submit, onAuthenticated}: AuthPage
             <Icon name="forward" />
           </Button>
         </form>
-        <p className="auth__switch">
-          {registering
-            ? messages.auth.switchToLogin(<Link href={routes.login}>{messages.auth.login}</Link>)
-            : messages.auth.switchToRegister(
-                <Link href={routes.register}>{messages.auth.register}</Link>
-              )}
-        </p>
+        {!reauthenticating && (
+          <p className="auth__switch">
+            {registering
+              ? messages.auth.switchToLogin(<Link href={routes.login}>{messages.auth.login}</Link>)
+              : messages.auth.switchToRegister(
+                  <Link href={routes.register}>{messages.auth.register}</Link>
+                )}
+          </p>
+        )}
       </Card>
     </div>
   );

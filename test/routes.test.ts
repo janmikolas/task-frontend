@@ -1,5 +1,13 @@
-import {act, renderHook} from '@testing-library/react';
-import {goToTasks, navigate, restoreLegacyRoute, routes, useRoute, type Route} from '../src/routes';
+import {act, renderHook, waitFor} from '@testing-library/react';
+import {
+  goToTasks,
+  navigate,
+  restoreLegacyRoute,
+  routes,
+  useRoute,
+  warnBeforeLeaving,
+  type Route,
+} from '../src/routes';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -89,6 +97,29 @@ test('updates the route for app links and browser history without adding duplica
   unmount();
   expect(removeListener).toHaveBeenCalledWith('popstate', expect.any(Function));
   expect(removeListener).toHaveBeenCalledWith('task:navigate', expect.any(Function));
+});
+
+test('keeps the active route when leaving through browser history is declined', async () => {
+  window.history.replaceState(null, '', '/app');
+  navigate('/edit/task');
+  const {result} = renderHook(useRoute);
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  const stop = warnBeforeLeaving('Leave without saving?');
+
+  try {
+    window.history.back();
+    await waitFor(() => {
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(window.location.pathname).toBe('/edit/task');
+    });
+    expect(result.current.page).toBe('edit');
+
+    window.history.back();
+    await waitFor(() => expect(result.current.page).toBe('tasks'));
+    expect(confirm).toHaveBeenCalledTimes(2);
+  } finally {
+    stop();
+  }
 });
 
 test('rewrites legacy hashes in place and leaves other hashes intact', () => {

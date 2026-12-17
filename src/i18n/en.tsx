@@ -27,6 +27,9 @@ export const en = {
     registering: 'Registering…',
     loginTitle: 'It’s good to have you back!',
     loginIntro: 'Log in to Task to view and organise your tasks.',
+    expiredTitle: 'Your session has expired',
+    expiredIntro: 'Log in again to continue. Any unsaved changes will still be here.',
+    resumeAccount: 'Log in to the same account to continue.',
     registerTitle: 'Create your account!',
     registerIntro: 'Welcome to Task! Pick a username and password to start organising your tasks.',
     switchToLogin: (link: ReactNode) => <>Already have an account? {link}</>,
@@ -99,6 +102,9 @@ export const en = {
     completedCheckbox: (name: string) => `Completed: ${name}`,
     moreActions: (name: string) => `More actions for ${name}`,
   },
+  draft: {
+    confirmLeave: 'You have unsaved changes. Leave without saving?',
+  },
   conflict: {
     title: 'A newer version of this task was saved',
     explanation: 'Your draft is still in the form. Review the saved values before you save again.',
@@ -106,6 +112,11 @@ export const en = {
     savedDescription: 'Saved description',
     useSaved: 'Use saved values',
     keepDraft: 'Keep my changes',
+  },
+  deleteConfirmation: {
+    title: 'Delete this task?',
+    description: (title: string) => `“${title}” will be permanently deleted.`,
+    confirm: 'Yes, delete',
   },
   history: {
     title: 'Change history',

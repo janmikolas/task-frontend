@@ -1,10 +1,13 @@
+import {useContext, useState} from 'react';
 import {Button, ButtonLink} from '../components/Button';
 import {Card} from '../components/Card';
 import {Checkbox} from '../components/Checkbox';
+import {ConfirmationDialog} from '../components/ConfirmationDialog';
 import {ErrorNotice} from '../components/Feedback';
 import {Icon} from '../components/Icon';
 import {TaskHeading} from '../components/TaskHeading';
 import type {Task, WorkspaceClient} from '../data/client';
+import {SessionRecoveryContext} from '../hooks/sessionRecovery';
 import {useAction} from '../hooks/useAction';
 import {messages} from '../i18n';
 import {goToTasks, routes} from '../routes';
@@ -26,6 +29,18 @@ export function TaskDetail({
   onUpdate: (task: Task) => void;
 }) {
   const action = useAction();
+  const expired = useContext(SessionRecoveryContext)?.expired;
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  if (expired && confirmingDelete) setConfirmingDelete(false);
+
+  function deleteTask() {
+    setConfirmingDelete(false);
+    void action.run(
+      () => client.deleteTask(task.uuid),
+      () => goToTasks(workspaceUuid, seriesUuid)
+    );
+  }
+
   return (
     <Card>
       <TaskHeading
@@ -56,16 +71,20 @@ export function TaskDetail({
             <Button
               variant="danger"
               disabled={action.pending}
-              onClick={() =>
-                void action.run(
-                  () => client.deleteTask(task.uuid),
-                  () => goToTasks(workspaceUuid, seriesUuid)
-                )
-              }
+              onClick={() => setConfirmingDelete(true)}
             >
               {messages.common.delete}
             </Button>
           </div>
+          {confirmingDelete && (
+            <ConfirmationDialog
+              title={messages.deleteConfirmation.title}
+              description={messages.deleteConfirmation.description(task.title)}
+              confirmLabel={messages.deleteConfirmation.confirm}
+              onCancel={() => setConfirmingDelete(false)}
+              onConfirm={deleteTask}
+            />
+          )}
         </>
       )}
       <TaskHistory key={task.version} client={client} taskUuid={task.uuid} />

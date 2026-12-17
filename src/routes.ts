@@ -1,6 +1,47 @@
 import {useSyncExternalStore} from 'react';
 
 const navigationEvent = 'task:navigate';
+const beforeNavigationEvent = 'task:before-navigate';
+const historyPositionKey = 'taskNavigationPosition';
+let allowHistoryChange: (() => boolean) | null = null;
+
+function historyPosition(): number {
+  return window.history.state?.[historyPositionKey] ?? 0;
+}
+
+export function confirmNavigation() {
+  return window.dispatchEvent(new Event(beforeNavigationEvent, {cancelable: true}));
+}
+
+export function warnBeforeLeaving(message: string) {
+  const editorPosition = historyPosition();
+
+  function beforeNavigation(event: Event) {
+    if (!window.confirm(message)) event.preventDefault();
+  }
+
+  function beforeUnload(event: BeforeUnloadEvent) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+
+  allowHistoryChange = () => {
+    const distance = editorPosition - historyPosition();
+    if (!distance || confirmNavigation()) return true;
+
+    // Keep the editor mounted while returning to its original history entry.
+    window.history.go(distance);
+    return false;
+  };
+
+  window.addEventListener(beforeNavigationEvent, beforeNavigation);
+  window.addEventListener('beforeunload', beforeUnload);
+  return () => {
+    window.removeEventListener(beforeNavigationEvent, beforeNavigation);
+    window.removeEventListener('beforeunload', beforeUnload);
+    allowHistoryChange = null;
+  };
+}
 
 function workspacePath(uuid: string) {
   return `/workspaces/${encodeURIComponent(uuid)}`;
@@ -49,10 +90,14 @@ function readLocation() {
 }
 
 function subscribe(onChange: () => void) {
-  window.addEventListener('popstate', onChange);
+  function onHistoryChange() {
+    if (allowHistoryChange?.() !== false) onChange();
+  }
+
+  window.addEventListener('popstate', onHistoryChange);
   window.addEventListener(navigationEvent, onChange);
   return () => {
-    window.removeEventListener('popstate', onChange);
+    window.removeEventListener('popstate', onHistoryChange);
     window.removeEventListener(navigationEvent, onChange);
   };
 }
@@ -111,12 +156,13 @@ export function restoreLegacyRoute() {
   if (pathname === '/' && hash.startsWith('#/')) navigate(hash.slice(1), {replace: true});
 }
 
-export function navigate(path: string, {replace = false} = {}) {
+export function navigate(path: string, {replace = false, confirmed = false} = {}) {
   if (path === readLocation() && !window.location.hash) return;
+  if (!confirmed && !confirmNavigation()) return;
 
   const url = window.location.origin + path;
   if (replace) window.history.replaceState(window.history.state, '', url);
-  else window.history.pushState(null, '', url);
+  else window.history.pushState({[historyPositionKey]: historyPosition() + 1}, '', url);
   window.dispatchEvent(new Event(navigationEvent));
 }
 
