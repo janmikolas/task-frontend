@@ -22,6 +22,7 @@ test('opens and reloads numbered pages of tasks and revisions', async ({page}) =
   }
   for (let version = 2; version <= 21; version++) {
     const response = await page.request.patch(`${tasks}/${taskUuid}`, {
+      headers: {'If-Match': `"${version - 1}"`},
       data: {title: `Revised title ${version}`},
     });
     expect(response.ok()).toBe(true);

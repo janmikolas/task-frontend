@@ -27,6 +27,7 @@ export * from './taskNotFoundResponse';
 export * from './taskRevision';
 export * from './taskSeries';
 export * from './taskVersionConflictResponse';
+export * from './taskVersionRequiredResponse';
 export * from './unauthorizedResponse';
 export * from './unsupportedMediaTypeResponse';
 export * from './updateTask';
