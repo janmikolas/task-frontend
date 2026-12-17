@@ -24,6 +24,7 @@ export * from './renameTaskSeries';
 export * from './task';
 export * from './taskChange';
 export * from './taskChangeField';
+export * from './taskFieldErrorCode';
 export * from './taskNotFoundResponse';
 export * from './taskRevision';
 export * from './taskSeries';

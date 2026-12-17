@@ -1,4 +1,6 @@
 import type {ReactNode} from 'react';
+import type {TaskFieldErrorCode} from '../data/generated/models/taskFieldErrorCode';
+import {TASK_DESCRIPTION_MAX_LENGTH, TASK_TITLE_MAX_LENGTH} from '../tasks/taskForm';
 
 const retryTime = new Intl.RelativeTimeFormat('en-GB');
 
@@ -152,6 +154,12 @@ export const en = {
   errors: {
     unexpected: 'Something went wrong. Please try again.',
     requestFailed: 'The request failed. Please try again.',
+    taskFields: {
+      task_title_invalid: 'Enter a task name.',
+      task_title_too_long: `Use up to ${TASK_TITLE_MAX_LENGTH} characters for the task name.`,
+      task_description_invalid: 'Enter a valid task description.',
+      task_description_too_long: `Use up to ${TASK_DESCRIPTION_MAX_LENGTH} characters for the task description.`,
+    } satisfies Record<TaskFieldErrorCode, string>,
     tooManyAttempts: 'Too many attempts. Try again later.',
     retryAfter: (seconds: number) => {
       const delay =

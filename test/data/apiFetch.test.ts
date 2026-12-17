@@ -14,6 +14,29 @@ test('uses the server message and status for JSON errors', async () => {
   await expect(result).rejects.toMatchObject({status: 412, message: 'Refresh to edit'});
 });
 
+test.each([
+  ['task_title_invalid', 'Enter a task name.'],
+  ['task_title_too_long', 'Use up to 200 characters for the task name.'],
+  ['task_description_invalid', 'Enter a valid task description.'],
+  ['task_description_too_long', 'Use up to 10000 characters for the task description.'],
+])('uses the localized message for the error code %s', async (errorCode, message) => {
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json({errorCode, message: 'Backend fallback'}, {status: 400}));
+
+  await expect(apiFetch('/tasks', {})).rejects.toMatchObject({status: 400, errorCode, message});
+});
+
+test('preserves an unknown error code and falls back to the server message', async () => {
+  const errorCode = 'another_validation_error';
+  const message = 'The request could not be saved.';
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json({errorCode, message}, {status: 400}));
+
+  await expect(apiFetch('/tasks', {})).rejects.toMatchObject({status: 400, errorCode, message});
+});
+
 test.each([null, 'unavailable', {detail: 'error'}, {message: 5}])(
   'falls back to the HTTP status text for an unrecognized error body %p',
   async (body) => {

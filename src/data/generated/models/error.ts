@@ -4,8 +4,10 @@
  * Task API
  * OpenAPI spec version: 1.0.0
  */
+import type {TaskFieldErrorCode} from './taskFieldErrorCode';
 
 export interface Error {
   message: string;
   code?: number;
+  errorCode?: TaskFieldErrorCode;
 }

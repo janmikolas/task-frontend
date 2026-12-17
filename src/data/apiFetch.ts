@@ -1,9 +1,12 @@
 import {messages} from '../i18n';
 
+const taskFieldMessages = new Map(Object.entries(messages.errors.taskFields));
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
-    message: string
+    message: string,
+    public readonly errorCode?: string
   ) {
     super(message);
   }
@@ -36,9 +39,12 @@ export async function apiFetch<T>(
   }
 
   const error: unknown = await response.json().catch(() => undefined);
+  const body = error && typeof error === 'object' ? (error as Record<string, unknown>) : {};
+  const errorCode = typeof body.errorCode === 'string' ? body.errorCode : undefined;
   const message =
-    error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
-      ? error.message
-      : response.statusText || messages.errors.requestFailed;
-  throw new ApiError(response.status, message);
+    taskFieldMessages.get(errorCode ?? '') ??
+    (typeof body.message === 'string'
+      ? body.message
+      : response.statusText || messages.errors.requestFailed);
+  throw new ApiError(response.status, message, errorCode);
 }
