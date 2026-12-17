@@ -25,22 +25,22 @@ test('gives buttons a safe default type and applies appearance to links', () => 
     </Card>
   );
   const heading = screen.getByRole('heading', {name: 'Actions'});
-  expect(heading.closest('.card')).toContainElement(heading);
+  expect(heading.parentElement).toHaveClass('bg-surface', 'shadow-card');
 
   const preview = screen.getByRole('button', {name: 'Preview'});
-  expect(preview).toHaveClass('button--primary');
+  expect(preview).toHaveClass('bg-brand', 'text-inverse');
   expect(preview).toHaveAttribute('type', 'button');
   fireEvent.click(preview);
   expect(action).toHaveBeenCalledTimes(1);
   expect(submit).not.toHaveBeenCalled();
 
   const remove = screen.getByRole('button', {name: 'Delete'});
-  expect(remove).toHaveClass('button--danger');
+  expect(remove).toHaveClass('bg-canvas', 'text-danger');
   fireEvent.click(remove);
   expect(submit).toHaveBeenCalledTimes(1);
   const back = screen.getByRole('link', {name: 'Back'});
   expect(back).toHaveAttribute('href', '/app');
-  expect(back).toHaveClass('button--secondary', 'button--full');
+  expect(back).toHaveClass('bg-canvas', 'w-full');
 });
 
 test('reports checkbox changes and supports accessible names for icon-only controls', () => {
@@ -125,7 +125,7 @@ test('keeps task context in the default back link and accepts an explicit destin
   expect(screen.getByText('TASK-1')).toBeVisible();
   const back = screen.getByRole('link', {name: 'Back to tasks'});
   expect(back).toHaveAttribute('href', '/workspaces/one?series=notes');
-  expect(back.querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
+  expect(back.firstElementChild).toHaveAttribute('aria-hidden', 'true');
 
   rerender(
     <TaskHeading

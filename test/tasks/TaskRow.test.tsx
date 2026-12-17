@@ -63,7 +63,7 @@ test('keeps focus inside quick actions until Escape or an outside interaction', 
 
   expect(trigger).toHaveAttribute('aria-controls', reopen.parentElement?.id);
   expect(edit).toHaveAttribute('href', '/workspaces/workspace/edit/publish?series=operations');
-  expect(screen.getByRole('listitem')).toHaveClass('task-row--done');
+  expect(screen.getByRole('checkbox')).toBeChecked();
   fireEvent.pointerDown(remove);
   fireEvent.blur(reopen, {relatedTarget: remove});
   fireEvent.keyDown(remove, {key: 'Tab'});

@@ -15,12 +15,14 @@ const dateFormat = new Intl.DateTimeFormat(messages.locale, {
 function descriptionChange(change: TaskChange) {
   return (
     <details>
-      <summary>{messages.history.descriptionChanged}</summary>
+      <summary className="cursor-pointer">{messages.history.descriptionChanged}</summary>
       <dl>
-        <dt>{messages.history.before}</dt>
-        <dd>{change.before || messages.tasks.noDescription}</dd>
-        <dt>{messages.history.after}</dt>
-        <dd>{change.after || messages.tasks.noDescription}</dd>
+        <dt className="font-medium">{messages.history.before}</dt>
+        <dd className="mb-2 whitespace-pre-wrap">
+          {change.before || messages.tasks.noDescription}
+        </dd>
+        <dt className="font-medium">{messages.history.after}</dt>
+        <dd className="mb-2 whitespace-pre-wrap">{change.after || messages.tasks.noDescription}</dd>
       </dl>
     </details>
   );
@@ -60,19 +62,24 @@ export function TaskHistory({
   const {state, retry} = useRequest(load);
 
   return (
-    <section className="task-history" aria-labelledby="task-history-title">
-      <h2 id="task-history-title">{messages.history.title}</h2>
+    <section
+      className="mt-6 border-t border-divider pt-4 wrap-anywhere"
+      aria-labelledby="task-history-title"
+    >
+      <h2 className="mb-2 text-ui font-bold" id="task-history-title">
+        {messages.history.title}
+      </h2>
       {state.status === 'loading' && <Loading>{messages.history.loading}</Loading>}
       {state.status === 'error' && <ErrorNotice error={state.error} retry={retry} />}
       {state.status === 'success' && (
         <>
           {state.data.items.length ? (
-            <ol className="task-history__entries">
+            <ol className="[&>li+li]:mt-3">
               {state.data.items.map((revision) => (
                 <li key={revision.version}>
-                  <p className="task-history__meta">
+                  <p className="flex flex-wrap gap-x-2 text-ui">
                     <strong>{revision.author}</strong>
-                    <time dateTime={revision.changedAt}>
+                    <time className="text-muted" dateTime={revision.changedAt}>
                       {dateFormat.format(new Date(revision.changedAt))}
                     </time>
                   </p>
@@ -89,7 +96,7 @@ export function TaskHistory({
               ))}
             </ol>
           ) : (
-            <p className="muted">
+            <p className="my-[1em] text-ui text-muted">
               {state.data.hasPrevious ? messages.history.emptyPage : messages.history.empty}
             </p>
           )}

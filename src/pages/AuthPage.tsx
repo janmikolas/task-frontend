@@ -4,7 +4,7 @@ import {Card} from '../components/Card';
 import {ErrorNotice} from '../components/Feedback';
 import {Field} from '../components/Field';
 import {Wordmark} from '../components/Header';
-import {Icon} from '../components/Icon';
+import {Icon, iconButtonClasses} from '../components/Icon';
 import {Link} from '../components/Link';
 import type {Credentials, User} from '../data/client';
 import {useAction} from '../hooks/useAction';
@@ -47,20 +47,20 @@ export function AuthPage(props: AuthPageProps) {
   }
 
   return (
-    <div className="auth">
+    <div className="mx-auto mt-6 max-w-auth">
       {demoUsername && (
-        <p className="demo-notice">
+        <p className="mb-4 rounded-lg bg-brand/10 px-3 py-2 text-center text-caption">
           {registering
             ? messages.demo.register
             : messages.demo.login(<strong>{demoUsername}</strong>)}
         </p>
       )}
-      <div className="auth__logo">
-        <Wordmark />
+      <div className="mb-6 flex justify-center">
+        <Wordmark large />
       </div>
       <Card>
         <h1>{title}</h1>
-        <p className="auth__intro">{intro}</p>
+        <p className="mt-2 mb-6 text-ui text-muted">{intro}</p>
         <ErrorNotice error={action.error} />
         <form onSubmit={handleSubmit} noValidate aria-busy={action.pending}>
           <Field
@@ -96,7 +96,7 @@ export function AuthPage(props: AuthPageProps) {
                   onChange={(event) => setPassword(event.target.value)}
                 />
                 <button
-                  className="icon-button password-toggle"
+                  className={`${iconButtonClasses} mr-1.5`}
                   type="button"
                   aria-label={
                     showPassword ? messages.auth.hidePassword : messages.auth.showPassword
@@ -114,7 +114,7 @@ export function AuthPage(props: AuthPageProps) {
           </Button>
         </form>
         {!reauthenticating && (
-          <p className="auth__switch">
+          <p className="mt-4 text-center text-ui text-muted [&_a]:font-medium [&_a]:text-brand [&_a:hover]:underline">
             {registering
               ? messages.auth.switchToLogin(<Link href={routes.login}>{messages.auth.login}</Link>)
               : messages.auth.switchToRegister(

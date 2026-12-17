@@ -51,17 +51,21 @@ export function TaskDetail({
         workspaceUuid={workspaceUuid}
         seriesUuid={seriesUuid}
       />
-      <p className="task-description">
-        {task.description || <span className="muted">{messages.tasks.noDescription}</span>}
+      <p className="mb-6 wrap-anywhere text-ui whitespace-pre-wrap">
+        {task.description || <span className="text-muted">{messages.tasks.noDescription}</span>}
       </p>
       {canManage && (
         <>
           <ErrorNotice error={action.error} />
-          <div className="actions actions--detail">
-            <ButtonLink href={routes.edit(workspaceUuid, task.uuid, seriesUuid)}>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <ButtonLink
+              className="mobile:w-full"
+              href={routes.edit(workspaceUuid, task.uuid, seriesUuid)}
+            >
               {messages.common.edit} <Icon name="forward" />
             </ButtonLink>
             <Checkbox
+              className="px-2 mobile:px-0 mobile:py-1"
               checked={task.done}
               disabled={action.pending}
               onChange={(done) =>
@@ -71,6 +75,7 @@ export function TaskDetail({
               {task.done ? messages.tasks.markIncomplete : messages.tasks.markComplete}
             </Checkbox>
             <Button
+              className="mobile:w-full"
               variant="danger"
               disabled={action.pending}
               onClick={() => setConfirmingDelete(true)}

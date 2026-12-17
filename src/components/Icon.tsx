@@ -7,6 +7,15 @@ import show from '../assets/icons/icon-show.svg';
 
 const icons = {add, back, forward, hide, more, show};
 
+export const iconButtonClasses =
+  'grid size-7 place-items-center rounded-md not-disabled:hover:bg-canvas aria-expanded:bg-canvas';
+
 export function Icon({name}: {name: keyof typeof icons}) {
-  return <span aria-hidden="true" className="icon" style={{maskImage: `url("${icons[name]}")`}} />;
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block size-4 flex-none bg-current mask-contain mask-center mask-no-repeat"
+      style={{maskImage: `url("${icons[name]}")`}}
+    />
+  );
 }

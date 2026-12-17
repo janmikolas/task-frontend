@@ -1,7 +1,7 @@
 import {useCallback, useId, useState, type FormEvent} from 'react';
 import {Button, ButtonLink} from '../components/Button';
 import {Card} from '../components/Card';
-import {ErrorNotice, Loading} from '../components/Feedback';
+import {AlertNotice, ErrorNotice, Loading} from '../components/Feedback';
 import {Field} from '../components/Field';
 import {MemberRolePicker} from '../components/MemberRolePicker';
 import {Pagination} from '../components/Pagination';
@@ -99,7 +99,7 @@ export function WorkspaceMembersPage({
         seriesUuid={seriesUuid}
       />
       <ErrorNotice error={action.error} />
-      <form className="member-form" onSubmit={addMember}>
+      <form className="mb-6" onSubmit={addMember}>
         <Field label={messages.members.registeredUsername} required>
           {(control) => (
             <input
@@ -119,12 +119,13 @@ export function WorkspaceMembersPage({
               id={control.id}
               value={role}
               disabled={action.pending}
+              inField
               onChange={setRole}
             />
           )}
         </Field>
         {duplicate && (
-          <div className="error-notice">
+          <AlertNotice>
             <p role="alert">{messages.members.alreadyMember(duplicate.username)}</p>
             {duplicate.role !== 'owner' && (
               <ButtonLink
@@ -143,10 +144,12 @@ export function WorkspaceMembersPage({
                 {messages.members.changeRole}
               </ButtonLink>
             )}
-          </div>
+          </AlertNotice>
         )}
         {invitation?.status === 'added' && (
-          <p role="status">{messages.members.added(invitation.username)}</p>
+          <p className="my-[1em]" role="status">
+            {messages.members.added(invitation.username)}
+          </p>
         )}
         <Button type="submit" disabled={!canAdd}>
           {messages.members.add}
@@ -161,15 +164,20 @@ export function WorkspaceMembersPage({
       )}
       {state.status === 'success' && (
         <>
-          {state.data.items.length === 0 && <p className="muted">{messages.members.emptyPage}</p>}
-          <ul className="members-list">
+          {state.data.items.length === 0 && (
+            <p className="my-[1em] text-ui text-muted">{messages.members.emptyPage}</p>
+          )}
+          <ul className="my-[1em]">
             {state.data.items.map((member) => (
-              <li key={member.username}>
+              <li
+                className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-t border-divider"
+                key={member.username}
+              >
                 <span>{member.username}</span>
                 {member.role === 'owner' ? (
-                  <span className="muted">{messages.members.roles.owner}</span>
+                  <span className="text-ui text-muted">{messages.members.roles.owner}</span>
                 ) : (
-                  <div className="workspace-actions">
+                  <div className="flex flex-wrap items-center gap-2">
                     <MemberRolePicker
                       id={`${roleId}-${member.username}`}
                       label={messages.members.roleFor(member.username)}
@@ -179,6 +187,7 @@ export function WorkspaceMembersPage({
                       onChange={(role) => changeMemberRole(state.data, member.username, role)}
                     />
                     <Button
+                      className="mobile:flex-auto"
                       variant="secondary"
                       disabled={action.pending}
                       onClick={() =>

@@ -43,19 +43,22 @@ export function WorkspaceBoard({
 
   return (
     <>
-      <div className="workspace-toolbar">
-        <WorkspacePicker workspaces={workspaces} selected={workspace} />
+      <div className="mb-4 grid grid-cols-2 items-start gap-3 mobile:grid-cols-1">
+        <WorkspacePicker workspaces={workspaces} selected={workspace} inToolbar />
         {state.status === 'success' && (
-          <div className="series-picker">
+          <div className="flex min-w-0 items-start gap-2">
             <ContextPicker
               label={messages.series.label}
               menuLabel={messages.series.label}
               selected={selected}
               options={options}
+              inToolbar
             />
             {workspace.role === 'owner' && (
               <ButtonLink
                 variant="secondary"
+                size="square"
+                className="flex-none"
                 aria-label={messages.series.addTitle}
                 href={routes.newTaskSeries(workspace.uuid, selected.id || undefined)}
               >

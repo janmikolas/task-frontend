@@ -1,8 +1,11 @@
 import {useEffect, useId, useRef, useState, type KeyboardEvent} from 'react';
 import type {WorkspaceMemberRole} from '../data/client';
 import {messages} from '../i18n';
+import {PickerCheckmark, PickerChevron} from './PickerIndicators';
 
 const roles = ['viewer', 'editor'] as const;
+const controlClasses =
+  'flex min-h-9 w-full items-center justify-between gap-3 px-3 py-2 text-left text-ui';
 
 export function MemberRolePicker({
   id,
@@ -10,6 +13,7 @@ export function MemberRolePicker({
   value,
   disabled,
   autoFocus,
+  inField,
   onChange,
 }: {
   id?: string;
@@ -17,6 +21,7 @@ export function MemberRolePicker({
   value: WorkspaceMemberRole;
   disabled: boolean;
   autoFocus?: boolean;
+  inField?: boolean;
   onChange: (role: WorkspaceMemberRole) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -84,7 +89,7 @@ export function MemberRolePicker({
 
   return (
     <div
-      className="member-role-picker"
+      className={`relative min-w-27 ${inField ? 'flex-1' : ''}`}
       ref={picker}
       onKeyDown={handleKeys}
       onBlur={(event) => {
@@ -96,7 +101,7 @@ export function MemberRolePicker({
         id={id}
         ref={trigger}
         autoFocus={autoFocus}
-        className="member-role-picker__trigger"
+        className={`${controlClasses} group/role aria-disabled:cursor-default aria-disabled:opacity-60 ${inField ? 'rounded-sm' : 'rounded-lg border border-divider bg-surface'}`}
         aria-label={messages.members.selectedRole(label, messages.members.roles[value])}
         aria-disabled={disabled || undefined}
         aria-haspopup="listbox"
@@ -107,7 +112,7 @@ export function MemberRolePicker({
         }}
       >
         {messages.members.roles[value]}
-        <span className="workspace-picker__chevron" aria-hidden="true" />
+        <PickerChevron className="group-aria-expanded/role:translate-y-0.5 group-aria-expanded/role:rotate-225" />
       </button>
       {expanded && (
         <div
@@ -115,11 +120,12 @@ export function MemberRolePicker({
           ref={list}
           role="listbox"
           aria-label={label}
-          className="member-role-picker__options"
+          className="absolute inset-x-0 top-[calc(100%+4px)] z-4 rounded-lg border border-divider bg-surface p-1 shadow-menu data-[side=above]:top-auto data-[side=above]:bottom-[calc(100%+4px)]"
         >
           {roles.map((role) => (
             <button
               key={role}
+              className={`${controlClasses} rounded-sm hover:bg-canvas focus-visible:bg-canvas aria-selected:font-medium aria-selected:text-brand-hover`}
               type="button"
               role="option"
               aria-selected={role === value}
@@ -133,6 +139,7 @@ export function MemberRolePicker({
               }}
             >
               {messages.members.roles[role]}
+              {role === value && <PickerCheckmark />}
             </button>
           ))}
         </div>

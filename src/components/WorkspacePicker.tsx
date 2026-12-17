@@ -14,9 +14,11 @@ function workspaceOption(workspace: Workspace) {
 export function WorkspacePicker({
   workspaces,
   selected,
+  inToolbar,
 }: {
   workspaces: Workspace[];
   selected: Workspace;
+  inToolbar?: boolean;
 }) {
   return (
     <ContextPicker
@@ -24,6 +26,7 @@ export function WorkspacePicker({
       menuLabel={messages.workspace.list}
       selected={workspaceOption(selected)}
       options={workspaces.map(workspaceOption)}
+      inToolbar={inToolbar}
     />
   );
 }

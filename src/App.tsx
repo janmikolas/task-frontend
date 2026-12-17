@@ -25,7 +25,7 @@ export default function App({client, demoUsername}: {client: TaskClient; demoUse
   let content;
   if (session.state.status === 'loading') {
     content = (
-      <div className="auth">
+      <div className="mx-auto mt-6 max-w-auth">
         <Card>
           <Loading>{messages.app.loading}</Loading>
         </Card>
@@ -33,7 +33,7 @@ export default function App({client, demoUsername}: {client: TaskClient; demoUse
     );
   } else if (session.state.status === 'error') {
     content = (
-      <div className="auth">
+      <div className="mx-auto mt-6 max-w-auth">
         <Card>
           <ErrorNotice error={session.state.error} retry={session.retry} />
         </Card>
@@ -53,7 +53,7 @@ export default function App({client, demoUsername}: {client: TaskClient; demoUse
   }
 
   return (
-    <div className="layout">
+    <div className="mx-auto max-w-app px-4 pb-12">
       {user ? (
         <SignedInWorkspace
           key={user.username}

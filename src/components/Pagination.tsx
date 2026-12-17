@@ -15,13 +15,16 @@ export function Pagination({
   if (!hasPrevious && !hasNext) return null;
 
   return (
-    <nav className="pagination" aria-label={messages.pagination.label}>
+    <nav
+      className="mt-5 flex flex-wrap items-center justify-center gap-3"
+      aria-label={messages.pagination.label}
+    >
       {hasPrevious && (
         <ButtonLink variant="secondary" href={href(page - 1)}>
           {messages.pagination.previous}
         </ButtonLink>
       )}
-      <span className="muted" aria-current="page">
+      <span className="text-ui text-muted" aria-current="page">
         {messages.pagination.page(page)}
       </span>
       {hasNext && (

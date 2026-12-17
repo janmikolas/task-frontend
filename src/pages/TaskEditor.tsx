@@ -140,20 +140,26 @@ export function TaskEditor({
       <ErrorNotice error={action.error} />
       {conflict && (
         <section
-          className="task-conflict"
+          className="mt-6 border-t border-divider pt-4 wrap-anywhere"
           aria-labelledby="task-conflict-title"
           ref={conflictNotice}
           tabIndex={-1}
         >
-          <h2 id="task-conflict-title">{messages.conflict.title}</h2>
-          <p role="alert">{messages.conflict.explanation}</p>
-          <dl>
-            <dt>{messages.conflict.savedName}</dt>
-            <dd>{conflict.title}</dd>
-            <dt>{messages.conflict.savedDescription}</dt>
-            <dd>{conflict.description || messages.tasks.noDescription}</dd>
+          <h2 className="mb-2 text-ui font-bold" id="task-conflict-title">
+            {messages.conflict.title}
+          </h2>
+          <p className="my-[1em]" role="alert">
+            {messages.conflict.explanation}
+          </p>
+          <dl className="my-[1em]">
+            <dt className="font-medium">{messages.conflict.savedName}</dt>
+            <dd className="mb-2 whitespace-pre-wrap">{conflict.title}</dd>
+            <dt className="font-medium">{messages.conflict.savedDescription}</dt>
+            <dd className="mb-2 whitespace-pre-wrap">
+              {conflict.description || messages.tasks.noDescription}
+            </dd>
           </dl>
-          <div className="actions">
+          <div className="mt-2 flex gap-3">
             <Button variant="secondary" onClick={() => reviewLatest(conflict, false)}>
               {messages.conflict.useSaved}
             </Button>
@@ -180,6 +186,7 @@ export function TaskEditor({
             {(control) => (
               <select
                 {...control}
+                className={`${control.className} text-[FieldText]`}
                 value={seriesUuid}
                 onChange={(event) => setSeriesUuid(event.target.value)}
                 disabled={action.pending}
@@ -205,13 +212,14 @@ export function TaskEditor({
           {(control) => (
             <textarea
               {...control}
+              className={`${control.className} min-h-24 resize-y`}
               value={draft.description}
               onChange={(event) => setDraft({...draft, description: event.target.value})}
               disabled={action.pending}
             />
           )}
         </Field>
-        <div className="actions actions--form">
+        <div className="mt-2 flex justify-between gap-3 mobile:flex-col-reverse">
           {task ? (
             <Button
               variant="secondary"

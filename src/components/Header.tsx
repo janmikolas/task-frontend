@@ -5,10 +5,14 @@ import {routes} from '../routes';
 import {Button} from './Button';
 import {Link} from './Link';
 
-export function Wordmark() {
+export function Wordmark({large = false}: {large?: boolean}) {
   return (
-    <span className="wordmark" role="img" aria-label={messages.app.name}>
-      <img src={logo} alt="" />
+    <span
+      className={`inline-flex items-center gap-2 leading-none font-bold ${large ? 'h-8 text-title' : 'h-7 text-body'}`}
+      role="img"
+      aria-label={messages.app.name}
+    >
+      <img className="h-full w-auto" src={logo} alt="" />
       {messages.app.name}
     </span>
   );
@@ -31,16 +35,25 @@ export function Header({
     .join('')
     .toUpperCase();
   return (
-    <header className="topbar">
+    <header className="flex items-center justify-between gap-4 py-6">
       <Link href={routes.tasks} aria-label={messages.app.home}>
         <Wordmark />
       </Link>
-      <div className="account">
-        <span className="avatar" aria-hidden="true">
+      <div className="flex min-w-0 items-center gap-2 text-ui font-medium">
+        <span
+          className="grid size-6 flex-none place-items-center rounded-full bg-avatar text-tiny text-inverse"
+          aria-hidden="true"
+        >
           {initials}
         </span>
-        <span className="account__name">{user.username}</span>
-        <Button variant="secondary" disabled={pending} onClick={onLogout}>
+        <span className="truncate">{user.username}</span>
+        <Button
+          variant="ghost"
+          size="compact"
+          className="flex-none"
+          disabled={pending}
+          onClick={onLogout}
+        >
           {messages.auth.logout}
         </Button>
       </div>

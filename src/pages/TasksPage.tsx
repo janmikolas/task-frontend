@@ -52,8 +52,8 @@ export function TasksPage({
 
   function renderGroup(title: string, group: Task[], page: Page<Task>) {
     return (
-      <section className="task-group" aria-label={title}>
-        <h2>{title}</h2>
+      <section className="mt-6" aria-label={title}>
+        <h2 className="border-b border-canvas-hover pb-2 text-ui font-semibold">{title}</h2>
         <ul>
           {group.map((task) => (
             <TaskRow
@@ -91,19 +91,24 @@ export function TasksPage({
 
   return (
     <Card>
-      <div className="board-heading">
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-3 mobile:flex-col mobile:items-stretch">
+        <div className="min-w-0">
           <h1>{messages.tasks.greeting(user.username.split(/\s/)[0])}</h1>
-          <div className="muted">{dateFormat.format(new Date())}</div>
+          <div className="text-ui text-muted">{dateFormat.format(new Date())}</div>
         </div>
         {canEditTasks && (
-          <div className="workspace-actions">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {canManageMembers && (
               <>
-                <ButtonLink variant="secondary" href={routes.members(workspace.uuid, seriesUuid)}>
+                <ButtonLink
+                  className="mobile:flex-auto"
+                  variant="secondary"
+                  href={routes.members(workspace.uuid, seriesUuid)}
+                >
                   {messages.members.label}
                 </ButtonLink>
                 <ButtonLink
+                  className="mobile:flex-auto"
                   variant="secondary"
                   href={routes.taskSeries(workspace.uuid, seriesUuid)}
                 >
@@ -111,7 +116,10 @@ export function TasksPage({
                 </ButtonLink>
               </>
             )}
-            <ButtonLink href={routes.newTask(workspace.uuid, seriesUuid)}>
+            <ButtonLink
+              className="mobile:flex-auto"
+              href={routes.newTask(workspace.uuid, seriesUuid)}
+            >
               {messages.tasks.add} <Icon name="add" />
             </ButtonLink>
           </div>
@@ -127,12 +135,12 @@ export function TasksPage({
           {openTasks.length ? (
             renderGroup(messages.tasks.todo, openTasks, request.state.data)
           ) : request.state.data.hasPrevious || request.state.data.hasNext ? (
-            <p className="muted">{messages.tasks.emptyPage}</p>
+            <p className="my-[1em] text-ui text-muted">{messages.tasks.emptyPage}</p>
           ) : (
-            <div className="empty">
-              <img src={emptyTasks} alt="" width="150" height="130" />
-              <strong>{messages.tasks.emptyTitle}</strong>
-              <span>{messages.tasks.emptyDescription}</span>
+            <div className="pt-2 pb-4 text-center">
+              <img className="mx-auto h-[130px] w-[150px] max-w-none" src={emptyTasks} alt="" />
+              <strong className="mt-2 block text-ui">{messages.tasks.emptyTitle}</strong>
+              <span className="text-caption text-muted">{messages.tasks.emptyDescription}</span>
             </div>
           )}
           {completedTasks.length > 0 &&

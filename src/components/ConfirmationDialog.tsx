@@ -1,6 +1,7 @@
 import {useId, useLayoutEffect, useRef} from 'react';
 import {messages} from '../i18n';
 import {Button} from './Button';
+import {cardClasses} from './Card';
 
 export function ConfirmationDialog({
   title,
@@ -28,7 +29,7 @@ export function ConfirmationDialog({
   return (
     <dialog
       ref={ref}
-      className="confirmation-dialog card"
+      className={`${cardClasses} m-auto w-[min(var(--container-auth),calc(100%_-_32px))] text-content backdrop:bg-scrim`}
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
@@ -37,9 +38,13 @@ export function ConfirmationDialog({
         onCancel();
       }}
     >
-      <h2 id={titleId}>{title}</h2>
-      <p id={descriptionId}>{description}</p>
-      <div className="actions confirmation-dialog__actions">
+      <h2 className="text-title font-bold" id={titleId}>
+        {title}
+      </h2>
+      <p className="mt-2 mb-6 wrap-anywhere text-muted" id={descriptionId}>
+        {description}
+      </p>
+      <div className="mt-2 flex flex-wrap justify-end gap-3">
         <Button variant="secondary" onClick={onCancel}>
           {messages.common.cancel}
         </Button>

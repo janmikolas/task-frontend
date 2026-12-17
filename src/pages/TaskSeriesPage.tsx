@@ -44,8 +44,9 @@ export function TaskSeriesPage({
 
   return (
     <Card>
-      <div className="board-heading">
+      <div className="mb-4 flex items-start justify-between gap-3 mobile:flex-col mobile:items-stretch">
         <TaskHeading
+          className="min-w-0"
           title={messages.series.label}
           workspaceUuid={workspaceUuid}
           seriesUuid={seriesUuid}
@@ -60,20 +61,23 @@ export function TaskSeriesPage({
         <ErrorNotice error={request.state.error} retry={request.retry} />
       )}
       {request.state.status === 'success' && (
-        <ul className="task-series-list">
+        <ul className="my-[1em]">
           {request.state.data.map((series) => {
             const exampleKey = `${series.prefix}${'1'.padStart(series.digitCount, '0')}`;
             return (
-              <li key={series.uuid}>
-                <div className="task-series-label">
+              <li
+                className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-t border-divider"
+                key={series.uuid}
+              >
+                <div className="grid gap-0.5 py-2 wrap-anywhere">
                   <strong>{series.name}</strong>
-                  <span className="muted">
+                  <span className="text-ui text-muted">
                     {series.isDefault ? messages.series.defaultExampleKey(exampleKey) : exampleKey}
                   </span>
                 </div>
                 {editingUuid === series.uuid ? (
                   <form
-                    className="task-series-rename"
+                    className="basis-full pb-3"
                     onSubmit={(event) => renameSeries(event, series.uuid)}
                   >
                     <Field
@@ -92,8 +96,9 @@ export function TaskSeriesPage({
                         />
                       )}
                     </Field>
-                    <div className="workspace-actions">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
+                        className="mobile:flex-auto"
                         variant="secondary"
                         disabled={action.pending}
                         onClick={() => setEditingUuid(null)}
@@ -101,6 +106,7 @@ export function TaskSeriesPage({
                         {messages.common.cancel}
                       </Button>
                       <Button
+                        className="mobile:flex-auto"
                         type="submit"
                         disabled={!canRename || draftName.trim() === series.name}
                       >

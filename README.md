@@ -29,6 +29,8 @@ The task editor sends only changed fields with the version in `If-Match`. It can
 
 English is the default UI catalog in [`src/i18n/en.tsx`](src/i18n/en.tsx). Add another catalog with the `Messages` type and a locale tag for date and number formatting, then select it in [`src/i18n/index.ts`](src/i18n/index.ts).
 
+Tailwind CSS and Preflight run through Vite. Components use utilities such as `bg-brand`, `text-muted`, and `rounded-button`, backed by the design tokens in [`src/theme/tokens.ts`](src/theme/tokens.ts). Add shared utility tokens and global defaults in [`src/theme/styles.css`](src/theme/styles.css).
+
 ## Generate the API client
 
 Orval reads the checked-in [OpenAPI snapshot](openapi.json). To update it in this repository, copy the backend's [OpenAPI export](https://github.com/janmikolas/task-backend/blob/main/public/openapi.json) to `openapi.json`, then run:

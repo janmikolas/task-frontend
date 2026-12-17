@@ -1,6 +1,6 @@
 import {useEffect, useId, useRef} from 'react';
 import {Checkbox} from '../components/Checkbox';
-import {Icon} from '../components/Icon';
+import {Icon, iconButtonClasses} from '../components/Icon';
 import {Link} from '../components/Link';
 import type {Task} from '../data/client';
 import {messages} from '../i18n';
@@ -17,6 +17,8 @@ interface TaskRowProps {
   onToggle: (done: boolean) => void;
   onDelete: () => void;
 }
+
+const actionClasses = 'rounded-md px-3 py-2 text-left text-ui hover:bg-canvas';
 
 export function TaskRow({
   task,
@@ -47,24 +49,32 @@ export function TaskRow({
   }, [menuOpen, onMenuChange]);
 
   return (
-    <li className={task.done ? 'task-row task-row--done' : 'task-row'}>
+    <li className="relative flex items-start gap-3 py-3 mobile:gap-x-2">
       <Checkbox
+        className="z-1 mt-0.5"
         label={messages.tasks.completedCheckbox(task.title)}
         checked={task.done}
         disabled={disabled || !canManage}
         onChange={onToggle}
       />
-      <Link className="task-row__link" href={routes.detail(workspaceUuid, task.uuid, seriesUuid)}>
-        <span className="task-row__title">
+      <Link
+        className="min-w-0 flex-1 wrap-anywhere after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-focus"
+        href={routes.detail(workspaceUuid, task.uuid, seriesUuid)}
+      >
+        <span className={`block text-ui font-medium ${task.done ? 'text-muted' : ''}`}>
           {task.title}
-          <span className="task-key">{task.key}</span>
+          <span className="ml-2 font-mono text-tiny leading-[normal] font-normal whitespace-nowrap text-subtle mobile:inline-block">
+            {task.key}
+          </span>
         </span>
-        {task.description && <span className="task-row__description">{task.description}</span>}
+        {task.description && (
+          <span className="mt-0.5 line-clamp-2 text-caption text-muted">{task.description}</span>
+        )}
       </Link>
       {canManage && (
         <div
           ref={quickActions}
-          className="quick-actions"
+          className={`relative ${menuOpen ? 'z-2' : 'z-1'}`}
           onBlur={(event) => {
             if (menuOpen && !event.currentTarget.contains(event.relatedTarget)) onMenuChange(false);
           }}
@@ -79,7 +89,7 @@ export function TaskRow({
           <button
             ref={trigger}
             type="button"
-            className="icon-button"
+            className={iconButtonClasses}
             aria-label={messages.tasks.moreActions(task.title)}
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? actionsId : undefined}
@@ -89,16 +99,22 @@ export function TaskRow({
             <Icon name="more" />
           </button>
           {menuOpen && (
-            <div className="quick-actions__items" id={actionsId}>
-              <button type="button" onClick={() => onToggle(!task.done)}>
+            <div
+              className="absolute top-full right-0 z-1 grid min-w-max rounded-lg bg-surface p-1 shadow-menu-raised"
+              id={actionsId}
+            >
+              <button className={actionClasses} type="button" onClick={() => onToggle(!task.done)}>
                 {task.done ? messages.tasks.markIncomplete : messages.tasks.complete}
               </button>
-              <Link href={routes.edit(workspaceUuid, task.uuid, seriesUuid)}>
+              <Link
+                className={actionClasses}
+                href={routes.edit(workspaceUuid, task.uuid, seriesUuid)}
+              >
                 {messages.common.edit}
               </Link>
               <button
                 type="button"
-                className="quick-actions__delete"
+                className={`${actionClasses} text-danger`}
                 onClick={() => {
                   trigger.current?.focus();
                   onDelete();

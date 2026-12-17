@@ -74,7 +74,7 @@ export function TaskSeriesForm({
           />
         )}
       </Field>
-      <div className="actions actions--form">
+      <div className="mt-2 flex justify-between gap-3 mobile:flex-col-reverse">
         <Button variant="secondary" disabled={action.pending} onClick={onCancel}>
           {messages.common.cancel}
         </Button>

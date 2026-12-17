@@ -1,5 +1,6 @@
 import {useEffect, useRef} from 'react';
 import {Link} from './Link';
+import {PickerCheckmark, PickerChevron} from './PickerIndicators';
 
 interface PickerOption {
   id: string;
@@ -12,11 +13,13 @@ export function ContextPicker({
   menuLabel,
   selected,
   options,
+  inToolbar,
 }: {
   label: string;
   menuLabel: string;
   selected: PickerOption;
   options: PickerOption[];
+  inToolbar?: boolean;
 }) {
   const picker = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
@@ -43,19 +46,23 @@ export function ContextPicker({
   }
 
   const current = (
-    <span className="workspace-picker__text">
-      <span className="workspace-picker__label">{label}</span>
-      <span className="workspace-picker__name">{selected.label}</span>
+    <span className="grid min-w-0 gap-0.5">
+      <span className="text-caption leading-tight text-muted">{label}</span>
+      <span className="wrap-anywhere text-ui font-semibold">{selected.label}</span>
     </span>
   );
 
+  const container = inToolbar
+    ? 'relative w-full'
+    : 'relative mb-4 w-full max-w-picker mobile:max-w-none';
+  const surface = 'rounded-xl border border-divider bg-surface px-4 py-2.5';
   if (!canSwitch) {
-    return <div className="workspace-picker">{current}</div>;
+    return <div className={inToolbar ? `${container} ${surface}` : container}>{current}</div>;
   }
 
   return (
     <details
-      className="workspace-picker"
+      className={`${container} group/picker`}
       ref={picker}
       onBlur={(event) => {
         const {currentTarget, relatedTarget} = event;
@@ -68,17 +75,24 @@ export function ContextPicker({
         }
       }}
     >
-      <summary className="workspace-picker__trigger" ref={trigger}>
+      <summary
+        className={`${surface} flex cursor-pointer list-none items-center justify-between gap-4 hover:border-focus group-open/picker:border-focus [&::-webkit-details-marker]:hidden`}
+        ref={trigger}
+      >
         {current}
-        <span className="workspace-picker__chevron" aria-hidden="true" />
+        <PickerChevron className="group-open/picker:translate-y-0.5 group-open/picker:rotate-225" />
       </summary>
-      <nav className="workspace-picker__options" aria-label={menuLabel}>
+      <nav
+        className="absolute inset-x-0 top-[calc(100%+6px)] z-3 max-h-[min(18rem,55vh)] overflow-y-auto rounded-xl border border-divider bg-surface p-1 shadow-menu mobile:static mobile:mt-1.5"
+        aria-label={menuLabel}
+      >
         <ul>
           {options.map((option) => {
             const isSelected = option.id === selected.id;
             return (
               <li key={option.id}>
                 <Link
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 wrap-anywhere text-ui hover:bg-canvas aria-[current=true]:bg-canvas aria-[current=true]:font-medium aria-[current=true]:text-brand-hover"
                   href={option.href}
                   aria-current={isSelected ? 'true' : undefined}
                   onClick={(event) => {
@@ -87,6 +101,7 @@ export function ContextPicker({
                   }}
                 >
                   {option.label}
+                  {isSelected && <PickerCheckmark />}
                 </Link>
               </li>
             );
