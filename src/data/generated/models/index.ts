@@ -5,7 +5,6 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export * from './authRateLimitExceededResponse';
 export * from './badRequestResponse';
 export * from './createTask';
 export * from './createTaskSeries';
@@ -20,6 +19,7 @@ export * from './invalidTaskPayloadResponse';
 export * from './pageLimitParameter';
 export * from './pageNumberParameter';
 export * from './pageOffsetParameter';
+export * from './rateLimitExceededResponse';
 export * from './renameTaskSeries';
 export * from './task';
 export * from './taskChange';

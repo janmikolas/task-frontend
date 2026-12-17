@@ -7,6 +7,6 @@
 import type {Error} from './error';
 
 /**
- * Too many authentication attempts from this client.
+ * The request rate limit was exceeded.
  */
-export type AuthRateLimitExceededResponse = Error;
+export type RateLimitExceededResponse = Error;

@@ -18,9 +18,22 @@ test('creates, edits, completes and deletes a task', async ({page}) => {
   await expect(greeting).toBeVisible();
   await expect(page.getByText('There is no more task to do.')).toBeVisible();
   await page.getByRole('link', {name: 'Add task', exact: true}).click();
-  await page.getByRole('textbox', {name: 'Task name'}).fill(originalTitle);
-  await page.getByRole('textbox', {name: 'Description (Optional)'}).fill(originalDescription);
-  await page.getByRole('button', {name: 'Create task'}).click();
+  const taskName = page.getByRole('textbox', {name: 'Task name'});
+  const description = page.getByRole('textbox', {name: 'Description (Optional)'});
+  const create = page.getByRole('button', {name: 'Create task'});
+  await taskName.fill(originalTitle);
+  await description.fill(originalDescription);
+
+  await page.route(
+    '**/api/workspaces/*/tasks',
+    (route) => route.fulfill({status: 429, headers: {'Retry-After': '15'}}),
+    {times: 1}
+  );
+  await create.click();
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 15 seconds.');
+  await expect(taskName).toHaveValue(originalTitle);
+  await expect(description).toHaveValue(originalDescription);
+  await create.click();
 
   const todo = page.getByRole('region', {name: 'To-do'});
   const originalTaskLink = todo.getByRole('link', {name: new RegExp(originalTitle)});
@@ -29,8 +42,6 @@ test('creates, edits, completes and deletes a task', async ({page}) => {
   await expect(page.getByRole('heading', {name: originalTitle})).toBeVisible();
   await expect(page.getByText(originalDescription, {exact: true})).toBeVisible();
   await page.getByRole('link', {name: 'Edit', exact: true}).click();
-  const taskName = page.getByRole('textbox', {name: 'Task name'});
-  const description = page.getByRole('textbox', {name: 'Description (Optional)'});
   await taskName.fill(editedTitle);
   await description.fill(editedDescription);
 
