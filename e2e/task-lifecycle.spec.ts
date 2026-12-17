@@ -99,3 +99,55 @@ test('creates, edits, completes and deletes a task', async ({page}) => {
   await page.goto(taskUrl);
   await expect(page.getByRole('heading', {name: 'Task not found'})).toBeVisible();
 });
+
+test('asks for confirmation before deleting a task from the board', async ({page}) => {
+  const username = `e2e-${randomUUID().slice(0, 23)}`;
+  const registration = await page.request.post('/api/auth/register', {
+    data: {username, password: 'Task-test-1234'},
+  });
+  expect(registration.status()).toBe(201);
+  const workspaces = await page.request.get('/api/workspaces');
+  expect(workspaces.ok()).toBe(true);
+  const [{uuid: workspaceUuid}] = await workspaces.json();
+  const title = 'Draft release notes';
+  const tasks = `/api/workspaces/${workspaceUuid}/tasks`;
+  const creation = await page.request.post(tasks, {data: {title}});
+  expect(creation.status()).toBe(201);
+  const {uuid: taskUuid} = await creation.json();
+  const taskUrl = `${tasks}/${taskUuid}`;
+
+  await page.goto('/app');
+  const task = page.getByRole('link', {name: new RegExp(title)});
+  const actions = page.getByRole('button', {name: `More actions for ${title}`});
+  const deleteTask = page.getByRole('button', {name: 'Delete', exact: true});
+  const dialog = page.getByRole('dialog', {name: 'Delete this task?'});
+  const cancel = dialog.getByRole('button', {name: 'Cancel'});
+  const deleteRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') deleteRequests.push(new URL(request.url()).pathname);
+  });
+
+  await actions.click();
+  await deleteTask.click();
+  await expect(dialog).toBeVisible();
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(dialog).toBeHidden();
+  await expect(actions).toBeFocused();
+
+  await actions.click();
+  await deleteTask.click();
+  await expect(cancel).toBeFocused();
+  await cancel.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(actions).toBeFocused();
+  await expect(task).toBeVisible();
+  expect(deleteRequests).toEqual([]);
+
+  await actions.click();
+  await deleteTask.click();
+  await dialog.getByRole('button', {name: 'Yes, delete'}).click();
+  await expect(task).toHaveCount(0);
+  expect(deleteRequests).toEqual([taskUrl]);
+  expect((await page.request.get(taskUrl)).status()).toBe(404);
+});

@@ -96,7 +96,14 @@ export function TaskRow({
               <Link href={routes.edit(workspaceUuid, task.uuid, seriesUuid)}>
                 {messages.common.edit}
               </Link>
-              <button type="button" className="quick-actions__delete" onClick={onDelete}>
+              <button
+                type="button"
+                className="quick-actions__delete"
+                onClick={() => {
+                  trigger.current?.focus();
+                  onDelete();
+                }}
+              >
                 {messages.common.delete}
               </button>
             </div>

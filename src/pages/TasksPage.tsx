@@ -1,11 +1,13 @@
-import {useCallback, useState} from 'react';
+import {useCallback, useContext, useState} from 'react';
 import emptyTasks from '../assets/empty-tasks.svg';
 import {ButtonLink} from '../components/Button';
 import {Card} from '../components/Card';
+import {ConfirmationDialog} from '../components/ConfirmationDialog';
 import {ErrorNotice, Loading} from '../components/Feedback';
 import {Icon} from '../components/Icon';
 import {Pagination} from '../components/Pagination';
 import type {Page, Task, User, Workspace, WorkspaceClient} from '../data/client';
+import {SessionRecoveryContext} from '../hooks/sessionRecovery';
 import {useAction} from '../hooks/useAction';
 import {useRequest} from '../hooks/useRequest';
 import {messages} from '../i18n';
@@ -37,7 +39,11 @@ export function TasksPage({
   );
   const request = useRequest(loadTasks);
   const action = useAction();
+  const expired = useContext(SessionRecoveryContext)?.expired;
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  if (expired && taskToDelete) setTaskToDelete(null);
+
   const tasks = request.state.status === 'success' ? request.state.data.items : [];
   const openTasks = tasks.filter((task) => !task.done);
   const completedTasks = tasks.filter((task) => task.done);
@@ -74,7 +80,7 @@ export function TasksPage({
               }}
               onDelete={() => {
                 setOpenMenu(null);
-                void action.run(() => client.deleteTask(task.uuid), request.retry);
+                setTaskToDelete(task);
               }}
             />
           ))}
@@ -138,6 +144,18 @@ export function TasksPage({
             href={(page) => routes.workspace(workspace.uuid, seriesUuid, page)}
           />
         </>
+      )}
+      {taskToDelete && (
+        <ConfirmationDialog
+          title={messages.deleteConfirmation.title}
+          description={messages.deleteConfirmation.description(taskToDelete.title)}
+          confirmLabel={messages.deleteConfirmation.confirm}
+          onCancel={() => setTaskToDelete(null)}
+          onConfirm={() => {
+            setTaskToDelete(null);
+            void action.run(() => client.deleteTask(taskToDelete.uuid), request.retry);
+          }}
+        />
       )}
     </Card>
   );
