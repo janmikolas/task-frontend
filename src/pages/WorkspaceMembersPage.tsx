@@ -1,5 +1,5 @@
-import {useState, type FormEvent} from 'react';
-import {Button} from '../components/Button';
+import {useId, useState, type FormEvent} from 'react';
+import {Button, ButtonLink} from '../components/Button';
 import {Card} from '../components/Card';
 import {ErrorNotice, Loading} from '../components/Feedback';
 import {Field} from '../components/Field';
@@ -23,18 +23,44 @@ export function WorkspaceMembersPage({
   const action = useAction();
   const [username, setUsername] = useState('');
   const [role, setRole] = useState<WorkspaceMemberRole>('viewer');
-  const validUsername = /^[a-zA-Z0-9._-]{3,30}$/.test(username.trim());
+  const [duplicateUsername, setDuplicateUsername] = useState<string>();
+  const roleId = useId();
+  const trimmedUsername = username.trim();
+  const validUsername = /^[a-zA-Z0-9._-]{3,30}$/.test(trimmedUsername);
+  const canAdd = validUsername && !action.pending && state.status !== 'loading';
+  const duplicate =
+    state.status === 'success'
+      ? state.data.find((member) => member.username === duplicateUsername)
+      : undefined;
 
   function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!validUsername || action.pending) return;
+    if (!canAdd) return;
+    setDuplicateUsername(undefined);
 
     void action.run(
-      () => client.addMember(username.trim(), role),
-      () => {
+      async () => {
+        const members = await client.listMembers();
+        if (members.some((member) => member.username === trimmedUsername)) {
+          return {members, alreadyMember: true};
+        }
+
+        await client.addMember(trimmedUsername, role);
+        const updated = await client.listMembers();
+        // An intervening invitation can leave this account with a different role.
+        const alreadyMember = updated.some(
+          (member) => member.username === trimmedUsername && member.role !== role
+        );
+        return {members: updated, alreadyMember};
+      },
+      ({members, alreadyMember}) => {
+        setData(members);
+        if (alreadyMember) {
+          setDuplicateUsername(trimmedUsername);
+          return;
+        }
         setUsername('');
         setRole('viewer');
-        retry();
       }
     );
   }
@@ -67,7 +93,10 @@ export function WorkspaceMembersPage({
             <input
               {...control}
               value={username}
-              onChange={(event) => setUsername(event.target.value)}
+              onChange={(event) => {
+                setUsername(event.target.value);
+                setDuplicateUsername(undefined);
+              }}
               disabled={action.pending}
             />
           )}
@@ -82,7 +111,24 @@ export function WorkspaceMembersPage({
             />
           )}
         </Field>
-        <Button type="submit" disabled={!validUsername || action.pending}>
+        {duplicate && (
+          <div className="error-notice">
+            <p role="alert">{messages.members.alreadyMember(duplicate.username)}</p>
+            {duplicate.role !== 'owner' && (
+              <ButtonLink
+                variant="secondary"
+                href={`#${roleId}-${duplicate.username}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  document.getElementById(`${roleId}-${duplicate.username}`)?.focus();
+                }}
+              >
+                {messages.members.changeRole}
+              </ButtonLink>
+            )}
+          </div>
+        )}
+        <Button type="submit" disabled={!canAdd}>
           {messages.members.add}
         </Button>
       </form>
@@ -98,6 +144,7 @@ export function WorkspaceMembersPage({
               ) : (
                 <div className="workspace-actions">
                   <MemberRolePicker
+                    id={`${roleId}-${member.username}`}
                     label={messages.members.roleFor(member.username)}
                     value={member.role}
                     disabled={action.pending}

@@ -49,6 +49,8 @@ export const en = {
     loading: 'Loading members…',
     registeredUsername: 'Registered username',
     add: 'Add member',
+    alreadyMember: (username: string) => `${username} is already a member of this workspace.`,
+    changeRole: 'Go to role settings',
     remove: 'Remove',
     removeAccount: (username: string) => `Remove ${username}`,
     role: 'Role',
