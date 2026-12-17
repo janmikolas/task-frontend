@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './authRateLimitExceededResponse';
 export * from './badRequestResponse';
 export * from './createTask';
 export * from './createTaskSeries';

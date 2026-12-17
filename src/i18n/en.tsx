@@ -1,5 +1,7 @@
 import type {ReactNode} from 'react';
 
+const retryTime = new Intl.RelativeTimeFormat('en-GB');
+
 export const en = {
   locale: 'en-GB',
   app: {
@@ -150,6 +152,14 @@ export const en = {
   errors: {
     unexpected: 'Something went wrong. Please try again.',
     requestFailed: 'The request failed. Please try again.',
+    tooManyAttempts: 'Too many attempts. Try again later.',
+    retryAfter: (seconds: number) => {
+      const delay =
+        seconds < 60
+          ? retryTime.format(seconds, 'second')
+          : retryTime.format(Math.ceil(seconds / 60), 'minute');
+      return `Too many attempts. Try again ${delay}.`;
+    },
     accountOrWorkspaceNotFound: 'The account or workspace could not be found.',
     taskUnavailable: 'This task is no longer available.',
   },

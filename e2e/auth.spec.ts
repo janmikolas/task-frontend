@@ -69,8 +69,17 @@ test('preserves task edits when the session expires before saving', async ({page
   await expect(page.getByRole('button', {name: 'Log out'})).toHaveCount(0);
   await expect(title).toHaveCount(0);
   await expect(page.getByRole('textbox', {name: 'Username', exact: true})).toHaveValue(username);
+
+  await page.route(
+    '**/api/auth/login',
+    (route) => route.fulfill({status: 429, headers: {'Retry-After': '40'}}),
+    {times: 1}
+  );
   await page.getByLabel(/Password$/).fill(password);
-  await page.getByRole('button', {name: 'Log in', exact: true}).click();
+  const login = page.getByRole('button', {name: 'Log in', exact: true});
+  await login.click();
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 40 seconds.');
+  await login.click();
 
   await expect(page).toHaveURL(editUrl);
   await expect(title).toHaveValue('Publish release notes');

@@ -36,3 +36,29 @@ test('gives a generic error when an intermediary supplies neither JSON nor statu
     message: 'The request failed. Please try again.',
   });
 });
+
+test.each([
+  ['1', 'in 1 second'],
+  ['82', 'in 2 minutes'],
+])('reports how long to wait when Retry-After is %s', async (seconds, delay) => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(null, {
+      status: 429,
+      headers: {'Retry-After': seconds},
+    })
+  );
+
+  await expect(apiFetch('/api/auth/login', {})).rejects.toMatchObject({
+    status: 429,
+    message: `Too many attempts. Try again ${delay}.`,
+  });
+});
+
+test('reports rate limiting when the response has no Retry-After header', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, {status: 429}));
+
+  await expect(apiFetch('/api/auth/register', {})).rejects.toMatchObject({
+    status: 429,
+    message: 'Too many attempts. Try again later.',
+  });
+});
