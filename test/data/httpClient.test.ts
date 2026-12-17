@@ -57,7 +57,11 @@ test('encodes workspace paths and series filters and accepts an empty delete res
     .mockResolvedValueOnce(Response.json([]))
     .mockResolvedValueOnce(new Response(null, {status: 204}));
 
-  await expect(workspace.listTasks('series/one')).resolves.toEqual([]);
+  await expect(workspace.listTasks('series/one')).resolves.toEqual({
+    items: [],
+    hasPrevious: false,
+    hasNext: false,
+  });
   await expect(workspace.deleteTask('task/one')).resolves.toBeUndefined();
 
   expect(fetchMock).toHaveBeenNthCalledWith(
@@ -88,7 +92,11 @@ test('sends a versioned partial task update and reads task history', async () =>
     .mockResolvedValueOnce(Response.json([]));
 
   await expect(workspace.updateTask(task.uuid, {title: 'New title'}, 1)).resolves.toEqual(task);
-  await expect(workspace.listTaskHistory(task.uuid)).resolves.toEqual([]);
+  await expect(workspace.listTaskHistory(task.uuid)).resolves.toEqual({
+    items: [],
+    hasPrevious: false,
+    hasNext: false,
+  });
   expect(fetchMock).toHaveBeenNthCalledWith(
     1,
     '/api/workspaces/workspace/tasks/task',
@@ -98,6 +106,28 @@ test('sends a versioned partial task update and reads task history', async () =>
   expect(fetchMock).toHaveBeenNthCalledWith(
     2,
     '/api/workspaces/workspace/tasks/task/history',
+    expect.objectContaining({method: 'GET'})
+  );
+});
+
+test('requests the page number and reads neighboring page links without changing the array body', async () => {
+  const path = '/api/workspaces/workspace/tasks';
+  const sample = [{uuid: 'task', title: 'Release notes'}];
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    Response.json(sample, {
+      headers: {
+        Link: `<${path}?page=1&limit=20>; rel="prev", <${path}?page=3&limit=20>; rel="next"`,
+      },
+    })
+  );
+
+  await expect(httpClient.workspace('workspace').listTasks(undefined, 2)).resolves.toEqual({
+    items: sample,
+    hasPrevious: true,
+    hasNext: true,
+  });
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${path}?page=2`,
     expect.objectContaining({method: 'GET'})
   );
 });
@@ -176,7 +206,7 @@ interface WorkspaceRequest {
 const workspaceRequests: WorkspaceRequest[] = [
   {
     action: 'list tasks across all series',
-    invoke: (workspace) => workspace.listTasks(),
+    invoke: async (workspace) => (await workspace.listTasks()).items,
     path: '/tasks',
     method: 'GET',
     result: [task],
@@ -221,7 +251,7 @@ const workspaceRequests: WorkspaceRequest[] = [
   },
   {
     action: 'list members',
-    invoke: (workspace) => workspace.listMembers(),
+    invoke: async (workspace) => (await workspace.listMembers()).items,
     path: '/members',
     method: 'GET',
     result: [member],

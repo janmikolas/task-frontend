@@ -17,12 +17,14 @@ export function WorkspaceBoard({
   workspace,
   workspaces,
   seriesUuid,
+  pageNumber,
 }: {
   user: User;
   client: WorkspaceClient;
   workspace: Workspace;
   workspaces: Workspace[];
   seriesUuid?: string;
+  pageNumber?: number;
 }) {
   const request = useRequest(client.listTaskSeries);
   const state = request.state;
@@ -71,11 +73,12 @@ export function WorkspaceBoard({
       {state.status === 'error' && <ErrorNotice error={state.error} retry={request.retry} />}
       {state.status === 'success' && (
         <TasksPage
-          key={selected.id}
+          key={`${selected.id}:${pageNumber ?? 1}`}
           user={user}
           client={client}
           workspace={workspace}
           seriesUuid={selected.id || undefined}
+          pageNumber={pageNumber}
         />
       )}
     </>

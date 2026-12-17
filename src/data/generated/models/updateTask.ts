@@ -11,7 +11,10 @@ export type UpdateTask = {
    * @maxLength 200
    */
   title?: string;
-  /** @maxLength 10000 */
+  /**
+   * Leading and trailing whitespace is removed before the length is checked.
+   * @maxLength 10000
+   */
   description?: string;
   done?: boolean;
 } & ({title: string} | {description: string} | {done: boolean});

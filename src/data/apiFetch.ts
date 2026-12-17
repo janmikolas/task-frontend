@@ -9,12 +9,22 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(url: string, options: RequestInit): Promise<T> {
+export interface ApiRequestInit extends RequestInit {
+  onResponse?: (headers: Headers) => void;
+}
+
+export async function apiFetch<T>(
+  url: string,
+  {onResponse, ...options}: ApiRequestInit
+): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
 
   const response = await fetch(url, {...options, headers, credentials: 'same-origin'});
-  if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
+  if (response.ok) {
+    onResponse?.(response.headers);
+    return (response.status === 204 ? undefined : await response.json()) as T;
+  }
 
   const error: unknown = await response.json().catch(() => undefined);
   const message =

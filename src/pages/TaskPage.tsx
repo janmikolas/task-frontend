@@ -12,6 +12,7 @@ export function TaskPage({
   taskUuid,
   workspaceUuid,
   seriesUuid,
+  pageNumber,
   canManage,
   editing,
   client,
@@ -19,6 +20,7 @@ export function TaskPage({
   taskUuid: string;
   workspaceUuid: string;
   seriesUuid?: string;
+  pageNumber?: number;
   canManage: boolean;
   editing: boolean;
   client: WorkspaceClient;
@@ -70,6 +72,7 @@ export function TaskPage({
       client={client}
       workspaceUuid={workspaceUuid}
       seriesUuid={seriesUuid}
+      pageNumber={pageNumber}
       canManage={canManage}
       onUpdate={request.setData}
     />

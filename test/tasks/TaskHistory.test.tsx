@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {mockWorkspace} from '../fixtures';
+import {mockWorkspace, resultPage} from '../fixtures';
 import type {TaskRevision} from '../../src/data/client';
 import {TaskHistory} from '../../src/tasks/TaskHistory';
 
@@ -31,20 +31,25 @@ test('loads task revisions and retries a failure', async () => {
   const listTaskHistory = jest
     .fn()
     .mockRejectedValueOnce(new Error('History could not be loaded'))
-    .mockResolvedValueOnce([]);
-  render(<TaskHistory client={mockWorkspace({listTaskHistory})} taskUuid="review" />);
+    .mockResolvedValueOnce(resultPage([]));
+  render(
+    <TaskHistory client={mockWorkspace({listTaskHistory})} taskUuid="review" workspaceUuid="team" />
+  );
 
   expect(screen.getByRole('status')).toHaveTextContent('Loading change history…');
   expect(await screen.findByRole('alert')).toHaveTextContent('History could not be loaded');
   fireEvent.click(screen.getByRole('button', {name: 'Try again'}));
   expect(await screen.findByText('No changes recorded yet.')).toBeInTheDocument();
-  expect(listTaskHistory.mock.calls).toEqual([['review'], ['review']]);
+  expect(listTaskHistory.mock.calls).toEqual([
+    ['review', undefined],
+    ['review', undefined],
+  ]);
 });
 
 test('shows authors and dates, creation, and every changed field', async () => {
-  const listTaskHistory = jest.fn().mockResolvedValue(revisions);
+  const listTaskHistory = jest.fn().mockResolvedValue(resultPage(revisions, false, true));
   const {container} = render(
-    <TaskHistory client={mockWorkspace({listTaskHistory})} taskUuid="review" />
+    <TaskHistory client={mockWorkspace({listTaskHistory})} taskUuid="review" workspaceUuid="team" />
   );
 
   expect(await screen.findByText('Amelia')).toBeInTheDocument();
@@ -64,4 +69,23 @@ test('shows authors and dates, creation, and every changed field', async () => {
   expect(screen.getAllByText('No description.')).toHaveLength(2);
   expect(screen.getByText('Old instructions')).toBeInTheDocument();
   expect(screen.getByText('Added instructions')).toBeInTheDocument();
+  expect(screen.getByRole('link', {name: 'Next'})).toHaveAttribute(
+    'href',
+    '/workspaces/team/detail/review?page=2'
+  );
+});
+
+test('keeps the previous history page available when a later page is empty', async () => {
+  const client = mockWorkspace({
+    listTaskHistory: jest.fn().mockResolvedValue(resultPage([], true)),
+  });
+  render(<TaskHistory client={client} taskUuid="review" workspaceUuid="team" pageNumber={3} />);
+
+  expect(await screen.findByText('There are no changes on this page.')).toBeVisible();
+  expect(client.listTaskHistory).toHaveBeenCalledWith('review', 3);
+  expect(screen.getByRole('link', {name: 'Previous'})).toHaveAttribute(
+    'href',
+    '/workspaces/team/detail/review?page=2'
+  );
+  expect(screen.queryByRole('link', {name: 'Next'})).not.toBeInTheDocument();
 });

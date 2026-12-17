@@ -7,6 +7,7 @@
 import type {
   CreateTask,
   CreateTaskSeries,
+  GetApiWorkspaceTasksHistoryParams,
   GetApiWorkspaceTasksListParams,
   RenameTaskSeries,
   Task,
@@ -168,8 +169,24 @@ export const patchApiWorkspaceTasksUpdate = async (
   });
 };
 
-export const getGetApiWorkspaceTasksHistoryUrl = (workspaceUuid: string, taskUuid: string) => {
-  return `/api/workspaces/${encodeURIComponent(String(workspaceUuid))}/tasks/${encodeURIComponent(String(taskUuid))}/history`;
+export const getGetApiWorkspaceTasksHistoryUrl = (
+  workspaceUuid: string,
+  taskUuid: string,
+  params?: GetApiWorkspaceTasksHistoryParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/workspaces/${encodeURIComponent(String(workspaceUuid))}/tasks/${encodeURIComponent(String(taskUuid))}/history?${stringifiedParams}`
+    : `/api/workspaces/${encodeURIComponent(String(workspaceUuid))}/tasks/${encodeURIComponent(String(taskUuid))}/history`;
 };
 
 /**
@@ -178,12 +195,16 @@ export const getGetApiWorkspaceTasksHistoryUrl = (workspaceUuid: string, taskUui
 export const getApiWorkspaceTasksHistory = async (
   workspaceUuid: string,
   taskUuid: string,
+  params?: GetApiWorkspaceTasksHistoryParams,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TaskRevision[]> => {
-  return apiFetch<TaskRevision[]>(getGetApiWorkspaceTasksHistoryUrl(workspaceUuid, taskUuid), {
-    ...options,
-    method: 'GET',
-  });
+  return apiFetch<TaskRevision[]>(
+    getGetApiWorkspaceTasksHistoryUrl(workspaceUuid, taskUuid, params),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
 };
 
 export const getGetApiWorkspaceTaskSeriesListUrl = (workspaceUuid: string) => {

@@ -4,8 +4,26 @@
  * Task API
  * OpenAPI spec version: 1.0.0
  */
+import type {PageLimitParameter} from './pageLimitParameter';
+import type {PageNumberParameter} from './pageNumberParameter';
+import type {PageOffsetParameter} from './pageOffsetParameter';
 
 export type GetApiWorkspaceTasksListParams = {
   /** Filter tasks to one workspace series. Omit to list tasks from all series. */
   seriesUuid?: string;
+  /**
+   * Number of records to skip. Use page as an alternative.
+   * @minimum 0
+   */
+  offset?: PageOffsetParameter;
+  /**
+   * One-based page number. Use offset as an alternative.
+   * @minimum 1
+   */
+  page?: PageNumberParameter;
+  /**
+   * Maximum records per page. The default is 20 and the maximum is 100 unless overridden by server configuration.
+   * @minimum 1
+   */
+  limit?: PageLimitParameter;
 };

@@ -11,7 +11,10 @@ export interface CreateTask {
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 10000 */
+  /**
+   * Leading and trailing whitespace is removed before the length is checked.
+   * @maxLength 10000
+   */
   description?: string;
   /** The workspace series to use. Omit to use the default series. */
   seriesUuid?: string;

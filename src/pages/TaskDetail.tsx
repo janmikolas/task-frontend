@@ -18,6 +18,7 @@ export function TaskDetail({
   client,
   workspaceUuid,
   seriesUuid,
+  pageNumber,
   canManage,
   onUpdate,
 }: {
@@ -25,6 +26,7 @@ export function TaskDetail({
   client: WorkspaceClient;
   workspaceUuid: string;
   seriesUuid?: string;
+  pageNumber?: number;
   canManage: boolean;
   onUpdate: (task: Task) => void;
 }) {
@@ -87,7 +89,14 @@ export function TaskDetail({
           )}
         </>
       )}
-      <TaskHistory key={task.version} client={client} taskUuid={task.uuid} />
+      <TaskHistory
+        key={`${task.version}:${pageNumber ?? 1}`}
+        client={client}
+        taskUuid={task.uuid}
+        workspaceUuid={workspaceUuid}
+        seriesUuid={seriesUuid}
+        pageNumber={pageNumber}
+      />
     </Card>
   );
 }

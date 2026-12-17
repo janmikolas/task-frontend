@@ -1,6 +1,6 @@
 import {messages} from '../i18n';
-import {ApiError} from './apiFetch';
-import type {TaskClient} from './client';
+import {ApiError, type ApiRequestInit} from './apiFetch';
+import type {Page, TaskClient} from './client';
 import {
   getApiAuthMe,
   postApiAuthLogin,
@@ -30,6 +30,20 @@ function hasStatus(error: unknown, status: number): boolean {
   return error instanceof ApiError && error.status === status;
 }
 
+async function loadPage<T>(load: (options: ApiRequestInit) => Promise<T[]>): Promise<Page<T>> {
+  let links = '';
+  const items = await load({
+    onResponse: (headers) => {
+      links = headers.get('Link') ?? '';
+    },
+  });
+  return {
+    items,
+    hasPrevious: links.includes('; rel="prev"'),
+    hasNext: links.includes('; rel="next"'),
+  };
+}
+
 export const httpClient: TaskClient = {
   async getSession() {
     try {
@@ -54,8 +68,8 @@ export const httpClient: TaskClient = {
   listWorkspaces: () => getApiWorkspaceList(),
   workspace(workspaceUuid) {
     return {
-      listTasks: (seriesUuid) =>
-        getApiWorkspaceTasksList(workspaceUuid, seriesUuid ? {seriesUuid} : undefined),
+      listTasks: (seriesUuid, page) =>
+        loadPage((options) => getApiWorkspaceTasksList(workspaceUuid, {seriesUuid, page}, options)),
       async getTask(uuid) {
         try {
           return await getApiWorkspaceTasksGet(workspaceUuid, uuid);
@@ -67,7 +81,8 @@ export const httpClient: TaskClient = {
       async createTask(fields, seriesUuid) {
         await postApiWorkspaceTasksCreate(workspaceUuid, {...fields, seriesUuid});
       },
-      listTaskHistory: (uuid) => getApiWorkspaceTasksHistory(workspaceUuid, uuid),
+      listTaskHistory: (uuid, page) =>
+        loadPage((options) => getApiWorkspaceTasksHistory(workspaceUuid, uuid, {page}, options)),
       updateTask: (uuid, fields, version) =>
         patchApiWorkspaceTasksUpdate(workspaceUuid, uuid, fields, {
           headers: {'If-Match': `"${version}"`},
@@ -79,7 +94,8 @@ export const httpClient: TaskClient = {
         postApiWorkspaceTaskSeriesCreate(workspaceUuid, {prefix, name}),
       renameTaskSeries: (uuid, name) =>
         patchApiWorkspaceTaskSeriesRename(workspaceUuid, uuid, {name}),
-      listMembers: () => getApiWorkspaceMembersList(workspaceUuid),
+      listMembers: (page, username) =>
+        loadPage((options) => getApiWorkspaceMembersList(workspaceUuid, {page, username}, options)),
       async addMember(username, role) {
         try {
           await putApiWorkspaceMembersAdd(workspaceUuid, username, {role});

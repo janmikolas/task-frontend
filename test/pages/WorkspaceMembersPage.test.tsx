@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
-import {deferred, mockWorkspace} from '../fixtures';
+import {deferred, mockWorkspace, resultPage} from '../fixtures';
 import type {WorkspaceMember} from '../../src/data/client';
 import {WorkspaceMembersPage} from '../../src/pages/WorkspaceMembersPage';
 
@@ -11,7 +11,7 @@ test('retries failed member loading and shows the owner without role or removal 
     listMembers: jest
       .fn()
       .mockRejectedValueOnce(new Error('Could not load members'))
-      .mockResolvedValue([owner]),
+      .mockResolvedValue(resultPage([owner])),
   });
   render(<WorkspaceMembersPage client={client} workspaceUuid="workspace-1" />);
 
@@ -37,9 +37,10 @@ test('validates the username, invites an editor only once and resets the invitat
   const addMember = jest.fn().mockReturnValue(invite.promise);
   const listMembers = jest
     .fn()
-    .mockResolvedValueOnce([owner])
-    .mockResolvedValueOnce([owner])
-    .mockResolvedValueOnce([owner, {...guest, role: 'editor'}]);
+    .mockResolvedValueOnce(resultPage([owner]))
+    .mockResolvedValueOnce(resultPage([]))
+    .mockResolvedValueOnce(resultPage([{...guest, role: 'editor'}]))
+    .mockResolvedValueOnce(resultPage([owner, {...guest, role: 'editor'}]));
   render(
     <WorkspaceMembersPage
       client={mockWorkspace({listMembers, addMember})}
@@ -70,14 +71,15 @@ test('validates the username, invites an editor only once and resets the invitat
   expect(await screen.findByRole('button', {name: 'Role for Bob: Editor'})).toBeInTheDocument();
   expect(username).toHaveValue('');
   expect(screen.getByRole('button', {name: 'Role: Viewer'})).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Bob was added to this workspace.');
 });
 
 test.each([false, true])(
   'explains an existing membership and links to its current role (concurrent invitation: %s)',
   async (concurrent) => {
-    const members = [owner, guest];
-    const listMembers = jest.fn().mockResolvedValue(members);
-    if (concurrent) listMembers.mockResolvedValueOnce([owner]).mockResolvedValueOnce([owner]);
+    const listMembers = jest.fn().mockResolvedValueOnce(resultPage([owner, guest]));
+    if (concurrent) listMembers.mockResolvedValueOnce(resultPage([]));
+    listMembers.mockResolvedValue(resultPage([guest]));
     const client = mockWorkspace({listMembers});
     render(<WorkspaceMembersPage client={client} workspaceUuid="workspace-1" />);
 
@@ -107,8 +109,8 @@ test('updates a member role without changing other members and reloads after rem
   const removeMember = jest.fn().mockResolvedValue(undefined);
   const listMembers = jest
     .fn()
-    .mockResolvedValueOnce([owner, guest, otherGuest])
-    .mockResolvedValueOnce([owner, otherGuest]);
+    .mockResolvedValueOnce(resultPage([owner, guest, otherGuest]))
+    .mockResolvedValueOnce(resultPage([owner, otherGuest]));
   render(
     <WorkspaceMembersPage
       client={mockWorkspace({listMembers, updateMemberRole, removeMember})}
@@ -128,4 +130,54 @@ test('updates a member role without changing other members and reloads after rem
   expect(await screen.findByText('Chris')).toBeInTheDocument();
   expect(removeMember).toHaveBeenCalledWith('Bob');
   expect(listMembers).toHaveBeenCalledTimes(2);
+});
+
+test('links to member pages and finds an existing account outside the current page', async () => {
+  const listMembers = jest
+    .fn()
+    .mockResolvedValueOnce(resultPage([owner], false, true))
+    .mockResolvedValueOnce(resultPage([guest]));
+  const client = mockWorkspace({listMembers});
+  render(<WorkspaceMembersPage client={client} workspaceUuid="workspace-1" seriesUuid="ops" />);
+
+  const next = await screen.findByRole('link', {name: 'Next'});
+  expect(next).toHaveAttribute('href', '/workspaces/workspace-1/members?series=ops&page=2');
+  fireEvent.change(screen.getByRole('textbox', {name: /registered username/i}), {
+    target: {value: guest.username},
+  });
+  fireEvent.click(screen.getByRole('button', {name: 'Add member'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Bob is already a member');
+  const roleSettings = screen.getByRole('link', {name: 'Go to role settings'});
+  expect(roleSettings).toHaveAttribute(
+    'href',
+    '/workspaces/workspace-1/members?series=ops&username=Bob'
+  );
+  fireEvent.click(roleSettings);
+  expect(window.location.search).toBe('?series=ops&username=Bob');
+  window.history.replaceState(null, '', '/');
+  expect(listMembers).toHaveBeenLastCalledWith(undefined, 'Bob');
+  expect(client.addMember).not.toHaveBeenCalled();
+});
+
+test('focuses the role on a member-specific link and gives a way back to the full list', async () => {
+  const client = mockWorkspace({listMembers: jest.fn().mockResolvedValue(resultPage([guest]))});
+  render(<WorkspaceMembersPage client={client} workspaceUuid="workspace-1" memberUsername="Bob" />);
+
+  expect(await screen.findByRole('button', {name: 'Role for Bob: Viewer'})).toHaveFocus();
+  expect(screen.getByRole('link', {name: 'All members'})).toHaveAttribute(
+    'href',
+    '/workspaces/workspace-1/members'
+  );
+});
+
+test('offers the previous page when a later member page is empty', async () => {
+  const client = mockWorkspace({listMembers: jest.fn().mockResolvedValue(resultPage([], true))});
+  render(<WorkspaceMembersPage client={client} workspaceUuid="workspace-1" pageNumber={2} />);
+
+  expect(await screen.findByText('There are no members on this page.')).toBeVisible();
+  expect(client.listMembers).toHaveBeenCalledWith(2, undefined);
+  expect(screen.getByRole('link', {name: 'Previous'})).toHaveAttribute(
+    'href',
+    '/workspaces/workspace-1/members'
+  );
 });

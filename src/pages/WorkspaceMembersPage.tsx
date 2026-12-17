@@ -1,81 +1,93 @@
-import {useId, useState, type FormEvent} from 'react';
+import {useCallback, useId, useState, type FormEvent} from 'react';
 import {Button, ButtonLink} from '../components/Button';
 import {Card} from '../components/Card';
 import {ErrorNotice, Loading} from '../components/Feedback';
 import {Field} from '../components/Field';
 import {MemberRolePicker} from '../components/MemberRolePicker';
+import {Pagination} from '../components/Pagination';
 import {TaskHeading} from '../components/TaskHeading';
-import type {WorkspaceClient, WorkspaceMember, WorkspaceMemberRole} from '../data/client';
+import type {Page, WorkspaceClient, WorkspaceMember, WorkspaceMemberRole} from '../data/client';
 import {useAction} from '../hooks/useAction';
 import {useRequest} from '../hooks/useRequest';
 import {messages} from '../i18n';
+import {routes} from '../routes';
+
+type InvitationResult =
+  | {status: 'existing'; member: WorkspaceMember}
+  | {status: 'added'; username: string};
 
 export function WorkspaceMembersPage({
   client,
   workspaceUuid,
   seriesUuid,
+  pageNumber,
+  memberUsername,
 }: {
   client: WorkspaceClient;
   workspaceUuid: string;
   seriesUuid?: string;
+  pageNumber?: number;
+  memberUsername?: string;
 }) {
-  const {state, retry, setData} = useRequest(client.listMembers);
+  const load = useCallback(
+    () => client.listMembers(pageNumber, memberUsername),
+    [client, pageNumber, memberUsername]
+  );
+  const {state, retry, setData} = useRequest(load);
   const action = useAction();
   const [username, setUsername] = useState('');
   const [role, setRole] = useState<WorkspaceMemberRole>('viewer');
-  const [duplicateUsername, setDuplicateUsername] = useState<string>();
+  const [invitation, setInvitation] = useState<InvitationResult>();
   const roleId = useId();
   const trimmedUsername = username.trim();
   const validUsername = /^[a-zA-Z0-9._-]{3,30}$/.test(trimmedUsername);
   const canAdd = validUsername && !action.pending && state.status !== 'loading';
-  const duplicate =
-    state.status === 'success'
-      ? state.data.find((member) => member.username === duplicateUsername)
-      : undefined;
+  const duplicate = invitation?.status === 'existing' ? invitation.member : undefined;
+  const duplicateVisible =
+    duplicate &&
+    state.status === 'success' &&
+    state.data.items.some((member) => member.username === duplicate.username);
 
   function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canAdd) return;
-    setDuplicateUsername(undefined);
+    setInvitation(undefined);
 
     void action.run(
-      async () => {
-        const members = await client.listMembers();
-        if (members.some((member) => member.username === trimmedUsername)) {
-          return {members, alreadyMember: true};
-        }
+      async (): Promise<InvitationResult> => {
+        const [existing] = (await client.listMembers(undefined, trimmedUsername)).items;
+        if (existing) return {status: 'existing', member: existing};
 
         await client.addMember(trimmedUsername, role);
-        const updated = await client.listMembers();
+        const [updated] = (await client.listMembers(undefined, trimmedUsername)).items;
         // An intervening invitation can leave this account with a different role.
-        const alreadyMember = updated.some(
-          (member) => member.username === trimmedUsername && member.role !== role
-        );
-        return {members: updated, alreadyMember};
+        if (updated && updated.role !== role) return {status: 'existing', member: updated};
+        return {status: 'added', username: trimmedUsername};
       },
-      ({members, alreadyMember}) => {
-        setData(members);
-        if (alreadyMember) {
-          setDuplicateUsername(trimmedUsername);
-          return;
-        }
+      (result) => {
+        setInvitation(result);
+        if (result.status === 'existing') return;
         setUsername('');
         setRole('viewer');
+        retry();
       }
     );
   }
 
   function changeMemberRole(
-    members: WorkspaceMember[],
+    page: Page<WorkspaceMember>,
     username: string,
     role: WorkspaceMemberRole
   ) {
     void action.run(
       () => client.updateMemberRole(username, role),
       () =>
-        setData(
-          members.map((member) => (member.username === username ? {...member, role} : member))
-        )
+        setData({
+          ...page,
+          items: page.items.map((member) =>
+            member.username === username ? {...member, role} : member
+          ),
+        })
     );
   }
 
@@ -95,7 +107,7 @@ export function WorkspaceMembersPage({
               value={username}
               onChange={(event) => {
                 setUsername(event.target.value);
-                setDuplicateUsername(undefined);
+                setInvitation(undefined);
               }}
               disabled={action.pending}
             />
@@ -117,8 +129,13 @@ export function WorkspaceMembersPage({
             {duplicate.role !== 'owner' && (
               <ButtonLink
                 variant="secondary"
-                href={`#${roleId}-${duplicate.username}`}
+                href={
+                  duplicateVisible
+                    ? `#${roleId}-${duplicate.username}`
+                    : routes.members(workspaceUuid, seriesUuid, undefined, duplicate.username)
+                }
                 onClick={(event) => {
+                  if (!duplicateVisible) return;
                   event.preventDefault();
                   document.getElementById(`${roleId}-${duplicate.username}`)?.focus();
                 }}
@@ -128,43 +145,67 @@ export function WorkspaceMembersPage({
             )}
           </div>
         )}
+        {invitation?.status === 'added' && (
+          <p role="status">{messages.members.added(invitation.username)}</p>
+        )}
         <Button type="submit" disabled={!canAdd}>
           {messages.members.add}
         </Button>
       </form>
       {state.status === 'loading' && <Loading>{messages.members.loading}</Loading>}
       {state.status === 'error' && <ErrorNotice error={state.error} retry={retry} />}
+      {memberUsername && (
+        <ButtonLink variant="secondary" href={routes.members(workspaceUuid, seriesUuid)}>
+          {messages.members.all}
+        </ButtonLink>
+      )}
       {state.status === 'success' && (
-        <ul className="members-list">
-          {state.data.map((member) => (
-            <li key={member.username}>
-              <span>{member.username}</span>
-              {member.role === 'owner' ? (
-                <span className="muted">{messages.members.roles.owner}</span>
-              ) : (
-                <div className="workspace-actions">
-                  <MemberRolePicker
-                    id={`${roleId}-${member.username}`}
-                    label={messages.members.roleFor(member.username)}
-                    value={member.role}
-                    disabled={action.pending}
-                    onChange={(role) => changeMemberRole(state.data, member.username, role)}
-                  />
-                  <Button
-                    variant="secondary"
-                    disabled={action.pending}
-                    onClick={() =>
-                      void action.run(() => client.removeMember(member.username), retry)
-                    }
-                    aria-label={messages.members.removeAccount(member.username)}
-                  >
-                    {messages.members.remove}
-                  </Button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          {state.data.items.length === 0 && <p className="muted">{messages.members.emptyPage}</p>}
+          <ul className="members-list">
+            {state.data.items.map((member) => (
+              <li key={member.username}>
+                <span>{member.username}</span>
+                {member.role === 'owner' ? (
+                  <span className="muted">{messages.members.roles.owner}</span>
+                ) : (
+                  <div className="workspace-actions">
+                    <MemberRolePicker
+                      id={`${roleId}-${member.username}`}
+                      label={messages.members.roleFor(member.username)}
+                      value={member.role}
+                      disabled={action.pending}
+                      autoFocus={memberUsername === member.username}
+                      onChange={(role) => changeMemberRole(state.data, member.username, role)}
+                    />
+                    <Button
+                      variant="secondary"
+                      disabled={action.pending}
+                      onClick={() =>
+                        void action.run(
+                          () => client.removeMember(member.username),
+                          () => {
+                            setInvitation(undefined);
+                            retry();
+                          }
+                        )
+                      }
+                      aria-label={messages.members.removeAccount(member.username)}
+                    >
+                      {messages.members.remove}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            page={pageNumber}
+            hasPrevious={state.data.hasPrevious}
+            hasNext={state.data.hasNext}
+            href={(page) => routes.members(workspaceUuid, seriesUuid, page, memberUsername)}
+          />
+        </>
       )}
     </Card>
   );

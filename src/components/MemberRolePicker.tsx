@@ -9,12 +9,14 @@ export function MemberRolePicker({
   label = messages.members.role,
   value,
   disabled,
+  autoFocus,
   onChange,
 }: {
   id?: string;
   label?: string;
   value: WorkspaceMemberRole;
   disabled: boolean;
+  autoFocus?: boolean;
   onChange: (role: WorkspaceMemberRole) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -93,6 +95,7 @@ export function MemberRolePicker({
         type="button"
         id={id}
         ref={trigger}
+        autoFocus={autoFocus}
         className="member-role-picker__trigger"
         aria-label={messages.members.selectedRole(label, messages.members.roles[value])}
         aria-disabled={disabled || undefined}

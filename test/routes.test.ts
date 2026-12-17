@@ -18,12 +18,18 @@ const locations: [string, Route][] = [
   ['/login', {page: 'login'}],
   ['/register', {page: 'register'}],
   ['/app', {page: 'tasks'}],
+  ['/app?page=2', {page: 'tasks', pageNumber: 2}],
+  ['/app?page=0', {page: 'tasks'}],
   ['/new', {page: 'new'}],
   ['/workspaces/team%2Fwest', {page: 'tasks', workspaceUuid: 'team/west', seriesUuid: undefined}],
   ['/workspaces/team/new?series=s%261', {page: 'new', workspaceUuid: 'team', seriesUuid: 's&1'}],
   [
     '/workspaces/team/members?series=',
     {page: 'members', workspaceUuid: 'team', seriesUuid: undefined},
+  ],
+  [
+    '/workspaces/team/members?series=s&page=2&username=Bob',
+    {page: 'members', workspaceUuid: 'team', seriesUuid: 's', pageNumber: 2, memberUsername: 'Bob'},
   ],
   [
     '/workspaces/team/task-series',
@@ -42,6 +48,10 @@ const locations: [string, Route][] = [
     {page: 'detail', workspaceUuid: 'team', uuid: 'task/one', seriesUuid: 's'},
   ],
   ['/edit/task', {page: 'edit', workspaceUuid: undefined, uuid: 'task', seriesUuid: undefined}],
+  [
+    '/workspaces/team/detail/task?series=s&page=3',
+    {page: 'detail', workspaceUuid: 'team', uuid: 'task', seriesUuid: 's', pageNumber: 3},
+  ],
   ['/workspaces/%ZZ', {page: 'unknown'}],
   ['/workspaces/team/detail/%ZZ', {page: 'unknown'}],
   ['/missing', {page: 'unknown'}],
@@ -55,8 +65,15 @@ test.each(locations)('reads route %s', (path, expected) => {
 
 test('builds encoded links for tasks, roles and series', () => {
   expect(routes.workspace('team/west', 's&1')).toBe('/workspaces/team%2Fwest?series=s%261');
+  expect(routes.workspace('team/west', 's&1', 2)).toBe(
+    '/workspaces/team%2Fwest?series=s%261&page=2'
+  );
   expect(routes.newTask('team')).toBe('/workspaces/team/new');
   expect(routes.members('team', 's')).toBe('/workspaces/team/members?series=s');
+  expect(routes.members('team', undefined, 2)).toBe('/workspaces/team/members?page=2');
+  expect(routes.members('team', undefined, undefined, 'Bob')).toBe(
+    '/workspaces/team/members?username=Bob'
+  );
   expect(routes.taskSeries('team')).toBe('/workspaces/team/task-series');
   expect(routes.newTaskSeries('team')).toBe('/workspaces/team/task-series/new');
   expect(routes.newTaskSeries('team', undefined, 'manage')).toBe(

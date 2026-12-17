@@ -47,20 +47,25 @@ function workspacePath(uuid: string) {
   return `/workspaces/${encodeURIComponent(uuid)}`;
 }
 
-function withSeries(path: string, seriesUuid?: string) {
-  return seriesUuid ? `${path}?series=${encodeURIComponent(seriesUuid)}` : path;
+function withSeries(path: string, seriesUuid?: string, pageNumber = 1) {
+  const series = seriesUuid ? `?series=${encodeURIComponent(seriesUuid)}` : '';
+  if (pageNumber <= 1) return path + series;
+  return `${path}${series}${series ? '&' : '?'}page=${pageNumber}`;
 }
 
 export const routes = {
   login: '/login',
   register: '/register',
   tasks: '/app',
-  workspace: (workspaceUuid: string, seriesUuid?: string) =>
-    withSeries(workspacePath(workspaceUuid), seriesUuid),
+  workspace: (workspaceUuid: string, seriesUuid?: string, pageNumber?: number) =>
+    withSeries(workspacePath(workspaceUuid), seriesUuid, pageNumber),
   newTask: (workspaceUuid: string, seriesUuid?: string) =>
     withSeries(`${workspacePath(workspaceUuid)}/new`, seriesUuid),
-  members: (workspaceUuid: string, seriesUuid?: string) =>
-    withSeries(`${workspacePath(workspaceUuid)}/members`, seriesUuid),
+  members: (workspaceUuid: string, seriesUuid?: string, pageNumber?: number, username?: string) => {
+    const path = withSeries(`${workspacePath(workspaceUuid)}/members`, seriesUuid, pageNumber);
+    if (!username) return path;
+    return `${path}${path.includes('?') ? '&' : '?'}username=${encodeURIComponent(username)}`;
+  },
   taskSeries: (workspaceUuid: string, seriesUuid?: string) =>
     withSeries(`${workspacePath(workspaceUuid)}/task-series`, seriesUuid),
   newTaskSeries: (workspaceUuid: string, seriesUuid?: string, from?: 'manage') => {
@@ -72,15 +77,20 @@ export const routes = {
     const search = query.toString();
     return search ? `${path}?${search}` : path;
   },
-  detail: (workspaceUuid: string, uuid: string, seriesUuid?: string) =>
-    withSeries(`${workspacePath(workspaceUuid)}/detail/${encodeURIComponent(uuid)}`, seriesUuid),
+  detail: (workspaceUuid: string, uuid: string, seriesUuid?: string, pageNumber?: number) =>
+    withSeries(
+      `${workspacePath(workspaceUuid)}/detail/${encodeURIComponent(uuid)}`,
+      seriesUuid,
+      pageNumber
+    ),
   edit: (workspaceUuid: string, uuid: string, seriesUuid?: string) =>
     withSeries(`${workspacePath(workspaceUuid)}/edit/${encodeURIComponent(uuid)}`, seriesUuid),
 };
 
-export type Route = {seriesUuid?: string} & (
+export type Route = {seriesUuid?: string; pageNumber?: number} & (
   | {page: 'login' | 'register' | 'unknown'; workspaceUuid?: undefined}
-  | {page: 'tasks' | 'new' | 'members' | 'task-series'; workspaceUuid?: string}
+  | {page: 'tasks' | 'new' | 'task-series'; workspaceUuid?: string}
+  | {page: 'members'; workspaceUuid?: string; memberUsername?: string}
   | {page: 'task-series/new'; workspaceUuid: string; fromManage: boolean}
   | {page: 'detail' | 'edit'; workspaceUuid?: string; uuid: string}
 );
@@ -106,13 +116,15 @@ export function useRoute(): Route {
   const [path, query] = useSyncExternalStore(subscribe, readLocation).split('?', 2);
   const params = new URLSearchParams(query);
   const seriesUuid = params.get('series') || undefined;
+  const pageNumber = Number(params.get('page'));
+  const pagination = Number.isSafeInteger(pageNumber) && pageNumber > 1 ? {pageNumber} : {};
   switch (path) {
     case routes.login:
       return {page: 'login'};
     case routes.register:
       return {page: 'register'};
     case routes.tasks:
-      return {page: 'tasks'};
+      return {page: 'tasks', ...pagination};
     case '/new':
       return {page: 'new'};
   }
@@ -132,9 +144,18 @@ export function useRoute(): Route {
           fromManage: params.get('from') === 'manage',
         };
       }
-      const page =
-        action === 'new' || action === 'members' || action === 'task-series' ? action : 'tasks';
-      return {page, workspaceUuid, seriesUuid};
+      if (action === 'members') {
+        const memberUsername = params.get('username');
+        return {
+          page: action,
+          workspaceUuid,
+          seriesUuid,
+          ...pagination,
+          ...(memberUsername ? {memberUsername} : {}),
+        };
+      }
+      const page = action === 'new' || action === 'task-series' ? action : 'tasks';
+      return {page, workspaceUuid, seriesUuid, ...pagination};
     }
     const task = /^\/(?:workspaces\/([^/]+)\/)?(detail|edit)\/([^/]+)$/.exec(path);
     if (task) {
@@ -143,6 +164,7 @@ export function useRoute(): Route {
         workspaceUuid: task[1] ? decodeURIComponent(task[1]) : undefined,
         uuid: decodeURIComponent(task[3]),
         seriesUuid,
+        ...pagination,
       };
     }
   } catch {

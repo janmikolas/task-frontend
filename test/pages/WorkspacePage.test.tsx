@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {mockClient, mockWorkspace} from '../fixtures';
+import {mockClient, mockWorkspace, resultPage} from '../fixtures';
 import type {Task, Workspace} from '../../src/data/client';
 import type {Route} from '../../src/routes';
 import {WorkspacePage} from '../../src/pages/WorkspacePage';
@@ -18,7 +18,7 @@ const task: Task = {
 test('retries a failed workspace request and opens the default workspace', async () => {
   const workspace = mockWorkspace({
     listTaskSeries: jest.fn().mockResolvedValue([]),
-    listTasks: jest.fn().mockResolvedValue([]),
+    listTasks: jest.fn().mockResolvedValue(resultPage([])),
   });
   const client = mockClient({
     listWorkspaces: jest
@@ -73,7 +73,7 @@ const ownerRoutes: [Route, string][] = [
 
 test.each(ownerRoutes)('mounts the owner management page for %j', async (route, heading) => {
   const workspace = mockWorkspace({
-    listMembers: jest.fn().mockResolvedValue([]),
+    listMembers: jest.fn().mockResolvedValue(resultPage([])),
     listTaskSeries: jest.fn().mockResolvedValue([]),
   });
   const client = mockClient({
@@ -105,7 +105,7 @@ test('lets an editor create tasks in the routed workspace', async () => {
 test('sends a viewer back to the board when they request the new-task route', async () => {
   const workspace = mockWorkspace({
     listTaskSeries: jest.fn().mockResolvedValue([]),
-    listTasks: jest.fn().mockResolvedValue([]),
+    listTasks: jest.fn().mockResolvedValue(resultPage([])),
   });
   const client = mockClient({
     listWorkspaces: jest.fn().mockResolvedValue([{...owner, role: 'viewer'}]),
@@ -123,7 +123,7 @@ test('sends a viewer back to the board when they request the new-task route', as
 test('gives editors the edit form and viewers the read-only task on the same route', async () => {
   const workspace = mockWorkspace({
     getTask: jest.fn().mockResolvedValue(task),
-    listTaskHistory: jest.fn().mockResolvedValue([]),
+    listTaskHistory: jest.fn().mockResolvedValue(resultPage([])),
   });
   const route: Route = {page: 'edit', workspaceUuid: owner.uuid, uuid: task.uuid};
   const editorClient = mockClient({
@@ -149,7 +149,7 @@ test('gives editors the edit form and viewers the read-only task on the same rou
 test('mounts the task detail on its detail route', async () => {
   const workspace = mockWorkspace({
     getTask: jest.fn().mockResolvedValue(task),
-    listTaskHistory: jest.fn().mockResolvedValue([]),
+    listTaskHistory: jest.fn().mockResolvedValue(resultPage([])),
   });
   const client = mockClient({
     listWorkspaces: jest.fn().mockResolvedValue([owner]),

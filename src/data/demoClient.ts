@@ -1,6 +1,14 @@
 import {messages} from '../i18n';
 import {ApiError} from './apiFetch';
-import type {Credentials, Task, TaskRevision, User, WorkspaceClient, TaskClient} from './client';
+import type {
+  Credentials,
+  Page,
+  Task,
+  TaskRevision,
+  User,
+  WorkspaceClient,
+  TaskClient,
+} from './client';
 
 const accountsKey = 'task.demo.accounts';
 const sessionKey = 'task.demo.session';
@@ -172,17 +180,27 @@ export const demoClient: TaskClient = {
   },
 };
 
+function demoPage<T>(items: T[], page = 1): Page<T> {
+  const size = 20;
+  const offset = (page - 1) * size;
+  return {
+    items: items.slice(offset, offset + size),
+    hasPrevious: page > 1,
+    hasNext: offset + size < items.length,
+  };
+}
+
 const demoWorkspace: WorkspaceClient = {
-  async listTasks() {
-    return requireAccount(readAccounts()).tasks;
+  async listTasks(_seriesUuid, page) {
+    return demoPage(requireAccount(readAccounts()).tasks, page);
   },
   async getTask(uuid) {
     return requireAccount(readAccounts()).tasks.find((task) => task.uuid === uuid) ?? null;
   },
-  async listTaskHistory(uuid) {
+  async listTaskHistory(uuid, page) {
     const account = requireAccount(readAccounts());
     requireTask(account, uuid);
-    return account.history?.[uuid] ?? [];
+    return demoPage(account.history?.[uuid] ?? [], page);
   },
   async createTask(fields) {
     changeTasks((account) => {
@@ -216,9 +234,10 @@ const demoWorkspace: WorkspaceClient = {
   async renameTaskSeries() {
     throw new Error(messages.demo.renameSeriesUnavailable);
   },
-  async listMembers() {
-    const {username} = requireAccount(readAccounts());
-    return [{username, role: 'owner'}];
+  async listMembers(page, username) {
+    const account = requireAccount(readAccounts());
+    const owner = {username: account.username, role: 'owner'} as const;
+    return demoPage(username === undefined || username === owner.username ? [owner] : [], page);
   },
   async addMember() {
     throw new Error(messages.demo.sharingUnavailable);

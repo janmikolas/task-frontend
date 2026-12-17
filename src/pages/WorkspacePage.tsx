@@ -79,9 +79,12 @@ function WorkspaceContent({
   if (workspace.role === 'owner' && route.page === 'members') {
     content = (
       <WorkspaceMembersPage
+        key={`${route.pageNumber ?? 1}:${route.memberUsername ?? ''}`}
         client={scopedClient}
         workspaceUuid={workspace.uuid}
         seriesUuid={route.seriesUuid}
+        pageNumber={route.pageNumber}
+        memberUsername={route.memberUsername}
       />
     );
   } else if (workspace.role === 'owner' && route.page === 'task-series') {
@@ -117,6 +120,7 @@ function WorkspaceContent({
         workspaceUuid={workspace.uuid}
         taskUuid={route.uuid}
         seriesUuid={route.seriesUuid}
+        pageNumber={route.pageNumber}
         canManage={canEditTasks}
         editing={route.page === 'edit'}
         client={scopedClient}
@@ -130,6 +134,7 @@ function WorkspaceContent({
         workspace={workspace}
         workspaces={workspaces}
         seriesUuid={route.seriesUuid}
+        pageNumber={route.pageNumber}
       />
     );
   }

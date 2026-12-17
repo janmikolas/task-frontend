@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
-import {deferred, mockWorkspace} from '../fixtures';
+import {deferred, mockWorkspace, resultPage} from '../fixtures';
 import {completedTask, openTask} from '../taskRecords';
 import type {Task} from '../../src/data/client';
 import {TaskPage} from '../../src/pages/TaskPage';
@@ -86,7 +86,7 @@ test('updates task completion, reloads its history and navigates to the series a
     .fn()
     .mockRejectedValueOnce(new Error('Could not delete task'))
     .mockResolvedValueOnce(undefined);
-  const listTaskHistory = jest.fn().mockResolvedValue([]);
+  const listTaskHistory = jest.fn().mockResolvedValue(resultPage([]));
   const client = mockWorkspace({
     getTask: jest.fn().mockResolvedValue(openTask),
     listTaskHistory,
@@ -121,7 +121,10 @@ test('updates task completion, reloads its history and navigates to the series a
   const markIncomplete = screen.getByRole('checkbox', {name: 'Mark as incomplete'});
   expect(markIncomplete).toBeChecked();
   expect(await screen.findByText('No changes recorded yet.')).toBeInTheDocument();
-  expect(listTaskHistory.mock.calls).toEqual([[taskUuid], [taskUuid]]);
+  expect(listTaskHistory.mock.calls).toEqual([
+    [taskUuid, undefined],
+    [taskUuid, undefined],
+  ]);
 
   fireEvent.click(markIncomplete);
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not update task');

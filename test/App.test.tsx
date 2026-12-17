@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {deferred, mockClient, mockWorkspace} from './fixtures';
+import {deferred, mockClient, mockWorkspace, resultPage} from './fixtures';
 import App from '../src/App';
 import {ApiError} from '../src/data/apiFetch';
 import type {Task, User} from '../src/data/client';
@@ -187,8 +187,11 @@ test('preserves task edits while reauthenticating and lets the user retry the sa
 
 test('retries a protected read after sign-in when an older request reports 401 late', async () => {
   window.history.replaceState(null, '', '/workspaces/team/detail/task');
-  const history = deferred<[]>();
-  const listTaskHistory = jest.fn().mockReturnValueOnce(history.promise).mockResolvedValueOnce([]);
+  const history = deferred<ReturnType<typeof resultPage>>();
+  const listTaskHistory = jest
+    .fn()
+    .mockReturnValueOnce(history.promise)
+    .mockResolvedValueOnce(resultPage([]));
   const client = signedInClient(
     mockWorkspace({
       getTask: jest.fn().mockResolvedValue(task),
@@ -212,10 +215,13 @@ test('retries a protected read after sign-in when an older request reports 401 l
 
 test('dismisses the delete confirmation if a pending request expires the session', async () => {
   window.history.replaceState(null, '', '/workspaces/team/detail/task');
-  const history = deferred<[]>();
+  const history = deferred<ReturnType<typeof resultPage>>();
   const workspace = mockWorkspace({
     getTask: jest.fn().mockResolvedValue(task),
-    listTaskHistory: jest.fn().mockReturnValueOnce(history.promise).mockResolvedValueOnce([]),
+    listTaskHistory: jest
+      .fn()
+      .mockReturnValueOnce(history.promise)
+      .mockResolvedValueOnce(resultPage([])),
   });
   render(<App client={signedInClient(workspace)} />);
 

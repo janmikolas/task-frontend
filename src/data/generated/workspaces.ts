@@ -4,7 +4,12 @@
  * Task API
  * OpenAPI spec version: 1.0.0
  */
-import type {Workspace, WorkspaceMember, WorkspaceMemberRoleInput} from './models';
+import type {
+  GetApiWorkspaceMembersListParams,
+  Workspace,
+  WorkspaceMember,
+  WorkspaceMemberRoleInput,
+} from './models';
 
 import {apiFetch} from '../apiFetch';
 
@@ -69,8 +74,23 @@ export const getApiWorkspaceList = async (
   });
 };
 
-export const getGetApiWorkspaceMembersListUrl = (workspaceUuid: string) => {
-  return `/api/workspaces/${encodeURIComponent(String(workspaceUuid))}/members`;
+export const getGetApiWorkspaceMembersListUrl = (
+  workspaceUuid: string,
+  params?: GetApiWorkspaceMembersListParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/workspaces/${encodeURIComponent(String(workspaceUuid))}/members?${stringifiedParams}`
+    : `/api/workspaces/${encodeURIComponent(String(workspaceUuid))}/members`;
 };
 
 /**
@@ -78,9 +98,10 @@ export const getGetApiWorkspaceMembersListUrl = (workspaceUuid: string) => {
  */
 export const getApiWorkspaceMembersList = async (
   workspaceUuid: string,
+  params?: GetApiWorkspaceMembersListParams,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<WorkspaceMember[]> => {
-  return apiFetch<WorkspaceMember[]>(getGetApiWorkspaceMembersListUrl(workspaceUuid), {
+  return apiFetch<WorkspaceMember[]>(getGetApiWorkspaceMembersListUrl(workspaceUuid, params), {
     ...options,
     method: 'GET',
   });

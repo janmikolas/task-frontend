@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, within} from '@testing-library/react';
-import {deferred, mockWorkspace} from '../fixtures';
+import {deferred, mockWorkspace, resultPage} from '../fixtures';
 import {completedTask, openTask} from '../taskRecords';
 import type {Task, Workspace} from '../../src/data/client';
 import {TasksPage} from '../../src/pages/TasksPage';
@@ -12,7 +12,7 @@ test('shows loading, failure, retry and the empty state for an editor', async ()
   const listTasks = jest
     .fn()
     .mockRejectedValueOnce(new Error('Cannot reach the task board'))
-    .mockResolvedValueOnce([]);
+    .mockResolvedValueOnce(resultPage([]));
   render(
     <TasksPage
       user={user}
@@ -32,7 +32,10 @@ test('shows loading, failure, retry and the empty state for an editor', async ()
     '/workspaces/workspace/new?series=operations'
   );
   expect(screen.queryByRole('link', {name: 'Members'})).not.toBeInTheDocument();
-  expect(listTasks.mock.calls).toEqual([['operations'], ['operations']]);
+  expect(listTasks.mock.calls).toEqual([
+    ['operations', undefined],
+    ['operations', undefined],
+  ]);
 });
 
 test('allows an owner to complete and delete a task while preserving the other tasks', async () => {
@@ -40,7 +43,10 @@ test('allows an owner to complete and delete a task while preserving the other t
   const completion = deferred<Task>();
   const setTaskCompleted = jest.fn().mockReturnValueOnce(completion.promise);
   const deleteTask = jest.fn().mockResolvedValue(undefined);
-  const listTasks = jest.fn().mockResolvedValue([openTask, completedTask, secondTask]);
+  const listTasks = jest
+    .fn()
+    .mockResolvedValueOnce(resultPage([openTask, completedTask, secondTask]))
+    .mockResolvedValueOnce(resultPage([updated, completedTask]));
   render(
     <TasksPage
       user={user}
@@ -81,7 +87,9 @@ test('allows an owner to complete and delete a task while preserving the other t
   fireEvent.click(within(todo).getByRole('button', {name: 'Delete'}));
   expect(await screen.findByText('There is no more task to do.')).toBeInTheDocument();
   expect(deleteTask).toHaveBeenCalledWith(secondTask.uuid);
-  expect(within(done).getAllByRole('listitem')).toHaveLength(2);
+  expect(
+    within(screen.getByRole('region', {name: 'Completed'})).getAllByRole('listitem')
+  ).toHaveLength(2);
 });
 
 test('shows a viewer task links, without controls for editing or adding tasks', async () => {
@@ -90,7 +98,7 @@ test('shows a viewer task links, without controls for editing or adding tasks', 
     <TasksPage
       user={user}
       workspace={{...workspace, role}}
-      client={mockWorkspace({listTasks: jest.fn().mockResolvedValue([openTask])})}
+      client={mockWorkspace({listTasks: jest.fn().mockResolvedValue(resultPage([openTask]))})}
     />
   );
 
@@ -100,4 +108,30 @@ test('shows a viewer task links, without controls for editing or adding tasks', 
   expect(
     screen.queryByRole('button', {name: 'More actions for Review checklist'})
   ).not.toBeInTheDocument();
+});
+
+test('links to neighboring task pages while keeping the series filter', async () => {
+  const listTasks = jest.fn().mockResolvedValue(resultPage([completedTask], true, true));
+  render(
+    <TasksPage
+      user={user}
+      workspace={workspace}
+      client={mockWorkspace({listTasks})}
+      seriesUuid="ops"
+      pageNumber={2}
+    />
+  );
+
+  expect(await screen.findByText('There are no to-do tasks on this page.')).toBeVisible();
+  expect(listTasks).toHaveBeenCalledWith('ops', 2);
+  const pagination = screen.getByRole('navigation', {name: 'Pagination'});
+  expect(within(pagination).getByText('Page 2')).toBeVisible();
+  expect(within(pagination).getByRole('link', {name: 'Previous'})).toHaveAttribute(
+    'href',
+    '/workspaces/workspace?series=ops'
+  );
+  expect(within(pagination).getByRole('link', {name: 'Next'})).toHaveAttribute(
+    'href',
+    '/workspaces/workspace?series=ops&page=3'
+  );
 });
